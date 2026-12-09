@@ -166,9 +166,9 @@ dev = [
     "yamllint==1.38.0",    # YAML linter
     "ansible-lint==26.11.1", # Ansible and embedded Jinja checks
     "j2lint==1.3.0",       # Jinja2 template linter
-    "prek==0.5.11",        # Same hook runner locally and in CI
+    "prek==0.6.0",        # Same hook runner locally and in CI
     "setuptools==84.2.1", # Audit the installed build tool
-    "ty==0.0.110",         # Keep type checks stable across CI runs
+    "ty==1.0.0",         # Keep type checks stable across CI runs
     "hypothesis==6.170.17",
 ]
 
