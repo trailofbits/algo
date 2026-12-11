@@ -30,7 +30,7 @@ def test_region_survives_host_transition(
     prompts = yaml.safe_load((ROOT / "roles/cloud-digitalocean/tasks/prompts.yml").read_text())
     select = next(task for task in prompts if task.get("name") == "Set additional facts")
     cloud = yaml.safe_load((ROOT / "roles/cloud-digitalocean/tasks/main.yml").read_text())
-    module = "digital_ocean_droplet"
+    module = "community.digitalocean.digital_ocean_droplet"
     create = next(task[module] for task in cloud if module in task)
     check = {
         "assert": {"that": ["api_region == expected"]},

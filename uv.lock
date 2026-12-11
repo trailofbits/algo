@@ -183,7 +183,7 @@ name = "algo"
 version = "2.0.0b0"
 source = { editable = "." }
 dependencies = [
-    { name = "ansible" },
+    { name = "ansible-core" },
     { name = "cryptography" },
     { name = "jinja2" },
     { name = "netaddr" },
@@ -275,7 +275,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ansible", specifier = "==14.7.0" },
+    { name = "ansible-core", specifier = "==2.21.7" },
     { name = "ansible-specdoc", marker = "extra == 'linode'", specifier = "==0.0.20" },
     { name = "azure-cli-core", marker = "extra == 'azure'", specifier = "==2.91.0" },
     { name = "azure-identity", marker = "extra == 'azure'", specifier = "==1.25.2" },
@@ -348,18 +348,6 @@ dev = [
     { name = "setuptools", specifier = "==84.2.1" },
     { name = "ty", specifier = "==1.0.0" },
     { name = "yamllint", specifier = "==1.38.0" },
-]
-
-[[package]]
-name = "ansible"
-version = "14.7.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "ansible-core" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/0f/4b/6c90b420994bacbeadc5daca69ab6e77ca690a721065462e54f4b71709fe/ansible-14.7.0.tar.gz", hash = "sha256:453140c26ff1707185cf1ee10c568c3ef6deb84a0d76b4a06c8b31a156f38ce7", size = 53331996, upload-time = "2026-12-01T21:51:27.478Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/9d/ae/733003b61683acb46cf0e3ebab1799051113376eccfd8362837f875e5dec/ansible-14.7.0-py3-none-any.whl", hash = "sha256:aacc4c4d9a92465ee683e8f14a8225b0c92990b4abd0bb6eae289a9f1a236eeb", size = 53246825, upload-time = "2026-12-01T21:51:20.444Z" },
 ]
 
 [[package]]

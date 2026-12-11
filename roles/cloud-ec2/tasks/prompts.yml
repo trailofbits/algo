@@ -72,7 +72,7 @@
 - when: region is undefined
   block:
     - name: Get regions
-      aws_region_info:
+      amazon.aws.aws_region_info:
         aws_access_key: "{{ access_key }}"
         aws_secret_key: "{{ secret_key }}"
         aws_session_token: "{{ session_token if session_token else omit }}"
@@ -115,7 +115,7 @@
 - when: cloud_providers.ec2.use_existing_eip
   block:
     - name: Get existing available Elastic IPs
-      ec2_eip_info:
+      amazon.aws.ec2_eip_info:
         aws_access_key: "{{ access_key }}"
         aws_secret_key: "{{ secret_key }}"
         aws_session_token: "{{ session_token if session_token else omit }}"
