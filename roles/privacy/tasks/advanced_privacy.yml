@@ -2,7 +2,7 @@
 # Advanced privacy settings for enhanced anonymity
 
 - name: Reduce kernel log verbosity for privacy
-  sysctl:
+  ansible.posix.sysctl:
     name: "{{ item.name }}"
     value: "{{ item.value }}"
     state: present

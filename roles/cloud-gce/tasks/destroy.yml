@@ -18,7 +18,7 @@
          ).name }}
 
 - name: Destroy GCE instance
-  gcp_compute_instance:
+  google.cloud.gcp_compute_instance:
     auth_kind: serviceaccount
     service_account_file: "{{ credentials_file_path }}"
     project: "{{ project_id }}"
@@ -27,7 +27,7 @@
     state: absent
 
 - name: Remove static IP
-  gcp_compute_address:
+  google.cloud.gcp_compute_address:
     auth_kind: serviceaccount
     service_account_file: "{{ credentials_file_path }}"
     project: "{{ project_id }}"
@@ -37,7 +37,7 @@
   failed_when: false
 
 - name: Remove firewall rule
-  gcp_compute_firewall:
+  google.cloud.gcp_compute_firewall:
     auth_kind: serviceaccount
     service_account_file: "{{ credentials_file_path }}"
     project: "{{ project_id }}"
@@ -46,7 +46,7 @@
   failed_when: false
 
 - name: Remove network
-  gcp_compute_network:
+  google.cloud.gcp_compute_network:
     auth_kind: serviceaccount
     service_account_file: "{{ credentials_file_path }}"
     project: "{{ project_id }}"

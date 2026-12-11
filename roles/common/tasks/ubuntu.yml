@@ -74,7 +74,7 @@
     - { regexp: ^session.*optional.*pam_motd.so.*, line: "# MOTD DISABLED", file: /etc/pam.d/sshd }
 
 - name: Ensure fallback resolvers are set
-  ini_file:
+  community.general.ini_file:
     path: /etc/systemd/resolved.conf
     section: Resolve
     option: FallbackDNS
@@ -174,7 +174,7 @@
         update_cache: true
 
     - name: Configure iptables-legacy as default
-      alternatives:
+      community.general.alternatives:
         name: "{{ item }}"
         path: "/usr/sbin/{{ item }}-legacy"
       loop:

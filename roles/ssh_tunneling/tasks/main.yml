@@ -65,7 +65,7 @@
           loop: "{{ users }}"
 
         - name: Build ssh private keys
-          openssl_privatekey:
+          community.crypto.openssl_privatekey:
             path: "{{ ssh_tunnels_config_path }}/{{ item.item }}.pem"
             passphrase: "{{ p12_export_password }}"
             cipher: auto
@@ -76,7 +76,7 @@
           register: openssl_privatekey
 
         - name: Build ssh public keys
-          openssl_publickey:
+          community.crypto.openssl_publickey:
             path: "{{ ssh_tunnels_config_path }}/{{ item.item.item }}.pub"
             privatekey_path: "{{ ssh_tunnels_config_path }}/{{ item.item.item }}.pem"
             privatekey_passphrase: "{{ p12_export_password }}"
@@ -94,7 +94,7 @@
           loop: "{{ users }}"
 
     - name: The authorized keys file created
-      authorized_key:
+      ansible.posix.authorized_key:
         user: "{{ item }}"
         key: "{{ lookup('file', ssh_tunnels_config_path + '/' + item + '.pub') }}"
         state: present

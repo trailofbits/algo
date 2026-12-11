@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM python:3.12-alpine
+FROM python:3.13-alpine
 
 ARG VERSION="git"
 # Removed rust/cargo (not needed with uv), simplified package list
@@ -25,7 +25,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /bin/uv
 ENV UV_NO_DEV=true
 
 # Copy dependency files and install in single layer for better optimization
-COPY pyproject.toml uv.lock ./
+COPY .python-version pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev
 
 # Copy application code
