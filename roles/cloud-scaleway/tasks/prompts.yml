@@ -17,7 +17,7 @@
         {% endfor %}
 
       Enter the number of your desired region
-      [{{ scaleway_regions.0.alias }}]
+      [1]
   register: _algo_region
   when: region is undefined
 
@@ -39,8 +39,7 @@
   set_fact:
     algo_scaleway_token: "{{ scaleway_token | default(_scaleway_token.user_input) | default(lookup('env', 'SCW_TOKEN'), true) }}"
     algo_region: >-
-      {% if region is defined %}{{ region }}
-      {%- elif _algo_region.user_input %}{{ scaleway_regions[_algo_region.user_input | int - 1]['alias'] }}
-      {%- else %}{{ scaleway_regions.0.alias }}{% endif %}
+      {{ region if region is defined else
+         (scaleway_regions | algo_menu_choice(_algo_region.user_input, 1)).alias }}
     algo_scaleway_org_id: "{{ scaleway_org_id | default(_scaleway_org_id.user_input) | default(lookup('env', 'SCW_DEFAULT_ORGANIZATION_ID'), true) }}"
   no_log: true

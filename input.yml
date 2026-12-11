@@ -22,7 +22,7 @@
       - { name: OpenStack (DreamCompute optimised), alias: openstack }
       - { name: CloudStack, alias: cloudstack }
       - { name: Linode, alias: linode }
-      - { name: Install to existing Ubuntu latest LTS server (for more advanced users), alias: local }
+      - { name: Install to existing Ubuntu 22.04 LTS server (for more advanced users), alias: local }
   vars_files:
     - config.cfg
 
@@ -42,7 +42,12 @@
 
         - name: Set facts based on the input
           set_fact:
-            algo_provider: "{{ provider | default(providers_map[_algo_provider.user_input | default(omit) | int - 1]['alias']) }}"
+            algo_provider: "{{ provider if provider is defined else (providers_map | algo_menu_choice(_algo_provider.user_input)).alias }}"
+
+        - name: Check that the provider is supported
+          assert:
+            that: algo_provider in (providers_map | map(attribute='alias'))
+            fail_msg: "Choose a supported provider: {{ providers_map | map(attribute='alias') | join(', ') }}."
 
         - name: VPN server name prompt
           pause:
