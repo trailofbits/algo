@@ -30,6 +30,7 @@ updates:
       python-tooling:
         patterns:
           - "pytest*"
+          - "hypothesis"
           - "ruff"
           - "yamllint"
           - "ansible-lint"
