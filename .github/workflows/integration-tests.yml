@@ -18,6 +18,7 @@ name: Integration Tests
       - 'playbooks/**'
       - 'library/**'
       - 'tests/e2e/**'
+      - '.github/actions/setup-uv/**'
       - '.github/workflows/integration-tests.yml'
   workflow_dispatch:
   schedule:
@@ -40,10 +41,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: '3.12'
-          # Note: No pip cache - we use uv for dependency management
+      # actionlint 1.7.12 rejects $/ references. Checkout above provides this action.
+      - uses: ./.github/actions/setup-uv  # zizmor: ignore[self-repository]
 
       - name: Install system dependencies
         run: |
@@ -59,11 +58,6 @@ jobs:
             "linux-headers-$(uname -r)" \
             libxml2-utils \
             dnsutils
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
-        with:
-          version: '0.13.7'
 
       - name: Install Python dependencies
         run: uv sync --locked
