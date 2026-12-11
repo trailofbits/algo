@@ -185,38 +185,13 @@ test_mobileconfig_validation() {
 }
 
 # =============================================================================
-# CA Name Constraints Test
+# IPsec server certificate verification
 # =============================================================================
 
-test_ca_name_constraints() {
-    log_step "Testing CA name constraints..."
-
-    local cacert="${CONFIG_DIR}/ipsec/.pki/cacert.pem"
-    local server_cert
-    server_cert=$(find "${CONFIG_DIR}/ipsec/.pki/certs" -name "*.crt" ! -name "${TEST_USER}.crt" | head -1)
-
-    if [[ ! -f "${cacert}" ]]; then
-        log_warn "Skipping CA name constraints test (CA cert not found)"
-        return 0
-    fi
-
-    if [[ -z "${server_cert}" ]] || [[ ! -f "${server_cert}" ]]; then
-        log_warn "Skipping CA name constraints test (server cert not found)"
-        return 0
-    fi
-
-    # The CA should verify the server certificate
-    local verify_output
-    verify_output=$(openssl verify -verbose -CAfile "${cacert}" "${server_cert}" 2>&1) || true
-
-    if echo "${verify_output}" | grep -q "OK"; then
-        log_info "Server certificate verification passed"
-    else
-        log_warn "Server certificate verification: ${verify_output}"
-    fi
-
-    log_info "CA name constraints test completed"
-    return 0
+test_server_certificate() {
+    log_step "Verifying the localhost IPsec server certificate..."
+    local pki="${CONFIG_DIR}/ipsec/.pki"
+    openssl verify -verify_ip 127.0.0.1 -CAfile "${pki}/cacert.pem" "${pki}/certs/127.0.0.1.crt"
 }
 
 # =============================================================================
@@ -477,7 +452,9 @@ main() {
 
     # Run validation tests first (no namespace needed)
     test_mobileconfig_validation || exit_code=$((exit_code + 1))
-    test_ca_name_constraints || exit_code=$((exit_code + 1))
+    if [[ ${VPN_TYPE} != wireguard ]]; then
+        test_server_certificate || exit_code=$((exit_code + 1))
+    fi
 
     # Run protocol-specific tests
     case "${VPN_TYPE}" in
