@@ -77,6 +77,8 @@ jobs:
               endpoint: 127.0.0.1
           wireguard_enabled: ${{ matrix.vpn_type == 'wireguard' || matrix.vpn_type == 'both' }}
           ipsec_enabled: ${{ matrix.vpn_type == 'ipsec' || matrix.vpn_type == 'both' }}
+          performance_preinstall_packages: true
+          performance_parallel_packages: ${{ matrix.vpn_type != 'ipsec' }}
           dns_adblocking: true
           ssh_tunneling: false
           store_pki: true
@@ -117,6 +119,9 @@ jobs:
 
       - name: Verify services are running
         run: |
+          # This local deployment has no cloud-init to preinstall required tools.
+          test "$(dpkg-query -W -f='${db:Status-Status}' cgroup-tools)" = installed
+
           # Check WireGuard
           if [[ "${{ matrix.vpn_type }}" == "wireguard" || "${{ matrix.vpn_type }}" == "both" ]]; then
             echo "Checking WireGuard..."
