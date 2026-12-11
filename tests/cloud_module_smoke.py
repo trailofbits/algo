@@ -3,6 +3,7 @@
 import importlib
 import io
 import json
+import secrets
 import sys
 import warnings
 from contextlib import redirect_stdout
@@ -13,6 +14,8 @@ from unittest.mock import Mock, patch
 import yaml
 from ansible.module_utils import basic
 from ansible.plugins.loader import init_plugin_loader
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 
 
 def check_collection(module, name: str) -> None:
@@ -46,6 +49,40 @@ def check_provider_imports(collection: str, names: list[str]) -> None:
     for name in names:
         module = importlib.import_module(f"ansible_collections.{collection}.plugins.modules.{name}")
         check_collection(module, collection)
+
+
+def check_gcp_service_account(credentials_file: Path) -> None:
+    """Load Algo's service account file and refresh its token through the collection's session."""
+    gcp = importlib.import_module("ansible_collections.google.cloud.plugins.module_utils.gcp_utils")
+    check_collection(gcp, "google.cloud")
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    issuer_endpoint = "https://oauth2.googleapis.com/token"
+    credentials_file.write_text(
+        json.dumps(
+            {
+                "client_email": "algo-test@project.invalid",
+                "private_key": key.private_bytes(
+                    serialization.Encoding.PEM,
+                    serialization.PrivateFormat.PKCS8,
+                    serialization.NoEncryption(),
+                ).decode(),
+                "token_uri": issuer_endpoint,
+            }
+        )
+    )
+    scopes = ["https://www.googleapis.com/auth/compute"]
+    module = SimpleNamespace(
+        params={"auth_kind": "serviceaccount", "service_account_file": str(credentials_file), "scopes": scopes},
+        fail_json=Mock(side_effect=AssertionError("GCP collection rejected service account parameters")),
+    )
+    issued_value = secrets.token_urlsafe(16)
+    response = SimpleNamespace(status=200, data=json.dumps({"access_token": issued_value, "expires_in": 3600}).encode())
+    request = Mock(return_value=response)
+    with gcp.GcpSession(module, "compute").session() as session:
+        session.credentials.refresh(request)
+        assert session.credentials.token == issued_value
+        assert session.credentials.scopes == scopes
+    assert request.call_args.kwargs["url"] == issuer_endpoint
 
 
 def check_locations(locations: list[dict]) -> None:
@@ -100,6 +137,8 @@ if __name__ == "__main__":
             check_azure_imports()
         case "modules":
             check_provider_imports(sys.argv[2], sys.argv[3:])
+        case "gcp":
+            check_gcp_service_account(Path(sys.argv[2]))
         case "locations":
             check_locations(json.loads(sys.argv[2]))
         case other:

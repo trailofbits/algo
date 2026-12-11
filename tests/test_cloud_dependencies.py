@@ -52,6 +52,12 @@ def test_provider_modules_import(sdk, collection, modules):
     run_cloud_check("modules", collection, *modules)
 
 
+def test_gcp_service_account(tmp_path: Path) -> None:
+    """Refresh credentials loaded through the GCP collection's service account path."""
+    require_extra("google.auth")
+    run_cloud_check("gcp", str(tmp_path / "service-account.json"))
+
+
 @pytest.mark.parametrize(
     "locations",
     [[{"name": "eastus", "metadata": {"regionType": "Physical"}}], []],
