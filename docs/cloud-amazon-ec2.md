@@ -44,7 +44,7 @@ For additional EC2 configuration options, see the [deploy from ansible guide](ht
 4. Replace the default content with the [minimum required AWS policy for Algo deployment](https://github.com/trailofbits/algo/blob/main/docs/deploy-from-ansible.md#minimum-required-iam-permissions-for-deployment)
 5. Name the policy `AlgoVPN_Provisioning`
 
-![Creating a new permissions policy in the AWS console.](/docs/images/aws-ec2-new-policy.png)
+![Creating a new permissions policy in the AWS console.](images/aws-ec2-new-policy.png)
 
 ### Create IAM User
 
@@ -54,18 +54,18 @@ For additional EC2 configuration options, see the [deploy from ansible guide](ht
 4. Select "Programmatic access"
 5. Click "Next: Permissions"
 
-![The new user screen in the AWS console.](/docs/images/aws-ec2-new-user.png)
+![The new user screen in the AWS console.](images/aws-ec2-new-user.png)
 
 6. Choose "Attach existing policies directly"
 7. Search for "Algo" and select the `AlgoVPN_Provisioning` policy you created
 8. Click "Next: Tags" (optional), then "Next: Review"
 
-![Attaching a policy to an IAM user in the AWS console.](/docs/images/aws-ec2-attach-policy.png)
+![Attaching a policy to an IAM user in the AWS console.](images/aws-ec2-attach-policy.png)
 
 9. Review your settings and click "Create user"
 10. Download the CSV file containing your access credentials - you'll need these for Algo deployment
 
-![Downloading the credentials for an AWS IAM user.](/docs/images/aws-ec2-new-user-csv.png)
+![Downloading the credentials for an AWS IAM user.](images/aws-ec2-new-user-csv.png)
 
 Keep the CSV file secure as it contains sensitive credentials that grant access to your AWS account.
 

@@ -8,7 +8,7 @@ Your AlgoVPN requires properly configured firewalls. The key points to know are:
 
 ## The Two Types of Firewall
 
-![Firewall Illustration](/docs/images/firewalls.png)
+![Firewall Illustration](images/firewalls.png)
 
 ### Server Firewall
 

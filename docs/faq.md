@@ -76,7 +76,7 @@ If you need to bypass censorship, consider purpose-built tools designed for that
 
 No. By design, the Algo development team has no access to any Algo server that our users have deployed. We cannot modify the configuration, update the software, or sniff the traffic that goes through your personal Algo VPN server. This prevents scenarios where we are legally compelled or hacked to push down backdoored updates that surveil our users.
 
-As a result, once your Algo server has been deployed, it is yours to maintain. It will use unattended-upgrades by default to apply security and feature updates to Ubuntu, as well as to the core VPN software of strongSwan, dnscrypt-proxy and WireGuard. However, if you want to take advantage of new features available in the current release of Algo, then you have two options. You can use the [SSH administrative interface](/README.md#ssh-into-algo-server) to make the changes you want on your own or you can shut down the server and deploy a new one (recommended).
+As a result, once your Algo server has been deployed, it is yours to maintain. It will use unattended-upgrades by default to apply security and feature updates to Ubuntu, as well as to the core VPN software of strongSwan, dnscrypt-proxy and WireGuard. However, if you want to take advantage of new features available in the current release of Algo, then you have two options. You can use the [SSH administrative interface](https://github.com/trailofbits/algo/blob/main/README.md#ssh-into-algo-server) to make the changes you want on your own or you can shut down the server and deploy a new one (recommended).
 
 As an extension of this rationale, most configuration options (other than users) available in `config.cfg` can only be set at the time of initial deployment.
 
@@ -96,7 +96,7 @@ You can temporarily disable DNS filtering for all IPsec clients at once with the
 
 ## Does Algo support zero logging?
 
-Yes, Algo includes privacy enhancements that minimize logging by default. StrongSwan connection logging is disabled, DNSCrypt syslog is turned off, and logs are automatically rotated after 7 days. However, some system-level logging remains for security and troubleshooting purposes. For detailed privacy configuration and limitations, see the [Privacy and Logging](../README.md#privacy-and-logging) section in the README.
+Yes, Algo includes privacy enhancements that minimize logging by default. StrongSwan connection logging is disabled, DNSCrypt syslog is turned off, and logs are automatically rotated after 7 days. However, some system-level logging remains for security and troubleshooting purposes. For detailed privacy configuration and limitations, see the [Privacy and Logging](https://github.com/trailofbits/algo/blob/main/README.md#privacy-and-logging) section in the README.
 
 ## Wasn't IPSEC backdoored by the US government?
 
@@ -120,7 +120,7 @@ No.
 
 ## What inbound ports are used?
 
-You should only need 4160/TCP, 500/UDP, 4500/UDP, and 51820/UDP opened on any firewall that sits between your clients and your Algo server. See [AlgoVPN and Firewalls](/docs/firewalls.md) for more information.
+You should only need 4160/TCP, 500/UDP, 4500/UDP, and 51820/UDP opened on any firewall that sits between your clients and your Algo server. See [AlgoVPN and Firewalls](firewalls.md) for more information.
 
 ## How do I monitor user activity?
 
@@ -128,4 +128,4 @@ IPsec connection logging is disabled by default. Enabling `strongswan_log_level`
 
 ## How do I reach another connected client?
 
-By default, your Algo server doesn't allow connections between connected clients. This can be changed at the time of deployment by setting `BetweenClients_DROP` to `false` in `config.cfg`. See the ["Road Warrior" instructions](/docs/deploy-to-ubuntu.md#road-warrior-setup) for more details.
+By default, your Algo server doesn't allow connections between connected clients. This can be changed at the time of deployment by setting `BetweenClients_DROP` to `false` in `config.cfg`. See the ["Road Warrior" instructions](deploy-to-ubuntu.md#road-warrior-setup) for more details.
