@@ -2,6 +2,7 @@
 
 import base64
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -50,15 +51,66 @@ def test_raw_and_base64_files_derive_the_same_public_key(key: bytes):
             assert result["changed"] is False
 
 
-def test_output_is_idempotent_and_private_argument_is_redacted(tmp_path: Path):
+def test_output_is_idempotent(tmp_path: Path):
     path = tmp_path / "public.key"
     first = run_module(private_key_b64=PRIVATE_KEY, public_key_path=str(path))
     assert first["changed"] is True
     assert path.read_text() == first["public_key"]
-    assert PRIVATE_KEY not in json.dumps(first)
     second = run_module(private_key_b64=PRIVATE_KEY, public_key_path=str(path))
     assert second["changed"] is False
     assert second["public_key"] == first["public_key"]
+
+
+def test_controller_redacts_private_key(tmp_path: Path):
+    playbook = tmp_path / "redaction.yml"
+    playbook.write_text(
+        json.dumps(
+            [
+                {
+                    "hosts": "localhost",
+                    "gather_facts": False,
+                    "tasks": [
+                        {"x25519_pubkey": {"private_key_b64": PRIVATE_KEY}, "register": "derived_key"},
+                        {
+                            "ansible.builtin.debug": {
+                                "msg": {
+                                    "public_key": "{{ derived_key.public_key }}",
+                                    "synthetic_private_key": PRIVATE_KEY,
+                                },
+                            },
+                        },
+                    ],
+                },
+            ],
+        )
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "ansible.cli.playbook",
+            str(playbook),
+            "--inventory",
+            "localhost,",
+            "--connection",
+            "local",
+            "--module-path",
+            str(MODULE.parent),
+            "--extra-vars",
+            json.dumps({"ansible_python_interpreter": sys.executable}),
+        ],
+        cwd=tmp_path,
+        env={**os.environ, "ANSIBLE_CONFIG": str(MODULE.parents[1] / "ansible.cfg")},
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, output
+    assert "public_key" in output, output
+    assert PRIVATE_KEY not in output
+    assert "$REDACTED$" in output, output
 
 
 @pytest.mark.parametrize("existing", [None, "old key", "unchanged"])

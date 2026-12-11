@@ -10,6 +10,7 @@ name: Integration Tests
       - 'server.yml'
       - 'users.yml'
       - 'config.cfg'
+      - '.python-version'
       - 'pyproject.toml'
       - 'uv.lock'
       - 'requirements.yml'

@@ -46,7 +46,7 @@ Look here if you have a problem running the installer to set up a new Algo serve
 
 ### Python version is not supported
 
-The minimum Python version required to run Algo is 3.12. Most modern operation systems should have it by default, but if the OS you are using doesn't meet the requirements, you have to upgrade. See the official documentation for your OS, or manual download it from https://www.python.org/downloads/. Otherwise, you may [deploy from docker](deploy-from-docker.md)
+Algo needs Python 3.13 or newer on the machine running the installer. When you run `./algo`, uv selects Python 3.13 and downloads it if needed. From the Algo directory, run `uv sync --locked --python 3.13` to rebuild the environment with that version. You can also [deploy with Docker](deploy-from-docker.md).
 
 ### Error: "ansible-playbook: command not found"
 

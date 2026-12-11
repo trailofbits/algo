@@ -45,6 +45,7 @@ def test_scaleway_module_loads_through_ansible(tmp_path: Path) -> None:
             json.dumps({"name": "algo", "zone": "invalid", "api_token": token, "state": "absent"}),
             "--extra-vars",
             json.dumps({"ansible_python_interpreter": sys.executable}),
+            "-vvv",
         ],
         cwd=tmp_path,
         env=environment,

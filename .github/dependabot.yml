@@ -44,7 +44,7 @@ updates:
         patterns:
           - "*"
 
-  # Maintain Docker base image (python:3.12-alpine)
+  # Maintain Docker base image (python:3.13-alpine)
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
