@@ -55,7 +55,6 @@
           file:
             dest: "{{ ssh_tunnels_config_path }}"
             state: directory
-            recurse: true
             mode: "0700"
 
         - name: Check if the private keys exist

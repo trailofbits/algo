@@ -6,21 +6,21 @@ First, login into your DigitalOcean account.
 
 Select **API** from the titlebar. This will take you to the "Applications & API" page.
 
-![The Applications & API page](/docs/images/do-api.png)
+![The Applications & API page](images/do-api.png)
 
 On the **Tokens/Keys** tab, select **Generate New Token**. A dialog will pop up. In that dialog, give your new token a name, and make sure **Write** is checked off. Click the **Generate Token** button when you are ready.
 
-![The new token dialog, showing a form requesting a name and confirmation on the scope for the new token.](/docs/images/do-new-token.png)
+![The new token dialog, showing a form requesting a name and confirmation on the scope for the new token.](images/do-new-token.png)
 
 You will be returned to the **Tokens/Keys** tab, and your new key will be shown under the **Personal Access Tokens** header.
 
-![The new token in the listing.](/docs/images/do-view-token.png)
+![The new token in the listing.](images/do-view-token.png)
 
 Copy or note down the hash that shows below the name you entered, as this will be necessary for the steps below. This value will disappear if you leave this page, and you'll need to regenerate it if you forget it.
 
 ## Select a Droplet (optional)
 
-The default option is the `s-1vcpu-1gb` because it is available in all regions. However, you may want to switch to a cheaper droplet such as `s-1vcpu-512mb-10gb` even though it is not available in all regions. This can be edited in the [Configuration File](../config.cfg) under `cloud_providers > digitalocean > size`. See this brief comparison between the two droplets below:
+The default option is the `s-1vcpu-1gb` because it is available in all regions. However, you may want to switch to a cheaper droplet such as `s-1vcpu-512mb-10gb` even though it is not available in all regions. This can be edited in the [Configuration File](https://github.com/trailofbits/algo/blob/main/config.cfg) under `cloud_providers > digitalocean > size`. See this brief comparison between the two droplets below:
 
 | Droplet Type | Monthly Cost | Bandwidth | Availability |
 |:--|:-:|:-:|:--|
@@ -107,13 +107,13 @@ For more, see [Scripted Deployment](deploy-from-ansible.md).
 
 ## Using the DigitalOcean firewall with Algo
 
-Many cloud providers include the option to configure an external firewall between the Internet and your cloud server. For some providers this is mandatory and Algo will configure it for you, but for DigitalOcean the external firewall is optional. See [AlgoVPN and Firewalls](/docs/firewalls.md) for more information.
+Many cloud providers include the option to configure an external firewall between the Internet and your cloud server. For some providers this is mandatory and Algo will configure it for you, but for DigitalOcean the external firewall is optional. See [AlgoVPN and Firewalls](firewalls.md) for more information.
 
 To configure the DigitalOcean firewall, go to **Networking**, **Firewalls**, and choose **Create Firewall**.
 
 Configure your **Inbound Rules** as follows:
 
-![Inbound Rules](/docs/images/do-firewall.png)
+![Inbound Rules](images/do-firewall.png)
 
 Leave the **Outbound Rules** at their defaults.
 

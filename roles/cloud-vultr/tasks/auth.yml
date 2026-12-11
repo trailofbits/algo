@@ -1,0 +1,23 @@
+---
+- pause:
+    prompt: |
+      Enter the local path to your configuration INI file
+      (https://trailofbits.github.io/algo/cloud-vultr.html):
+  register: _vultr_config
+  when:
+    - vultr_config is undefined
+    - lookup('env', 'VULTR_API_CONFIG')|length <= 0
+  no_log: true
+
+- name: Select the Vultr configuration file
+  set_fact:
+    algo_vultr_config: >-
+      {{ vultr_config | default(_vultr_config.user_input | default(''), true)
+         | default(lookup('env', 'VULTR_API_CONFIG'), true)
+         | default(lookup('env', 'HOME') ~ '/.vultr.ini', true) }}
+  no_log: true
+
+- name: Set the Vultr API Key as a fact
+  set_fact:
+    vultr_api_key: "{{ lookup('ansible.builtin.ini', 'key', section='default', file=algo_vultr_config) }}"
+  no_log: true

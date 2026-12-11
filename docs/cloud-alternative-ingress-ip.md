@@ -2,7 +2,7 @@
 
 This feature allows you to configure the Algo server to send outbound traffic through a different external IP address than the one you are establishing the VPN connection with.
 
-![cloud-alternative-ingress-ip](/docs/images/cloud-alternative-ingress-ip.png)
+![cloud-alternative-ingress-ip](images/cloud-alternative-ingress-ip.png)
 
 Additional info might be found in [this issue](https://github.com/trailofbits/algo/issues/1047)
 
