@@ -11,8 +11,13 @@ import yaml
 def list_servers(configs_dir: Path) -> list[dict]:
     """Scan configs directory for deployed server metadata."""
     servers = []
+    seen = set()
     for config_file in sorted(configs_dir.glob("*/.config.yml")):
-        with open(config_file) as f:
+        resolved = config_file.resolve()
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        with config_file.open() as f:
             config = yaml.safe_load(f)
         if config:
             servers.append(config)
