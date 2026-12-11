@@ -16,7 +16,7 @@ conn algovpn-{{ IP_subject_alt_name }}
 
     leftsourceip=%config
     leftauth=pubkey
-    leftcert={{ item }}.crt
+    leftcert={{ vpn_user }}.crt
     leftfirewall=yes
     left=%defaultroute
 
