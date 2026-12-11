@@ -137,8 +137,6 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"library/gcp_compute_location_info.py" = ["ALL"]  # Vendored cloud modules
-"library/lightsail_region_facts.py" = ["ALL"]
 "tests/*" = ["S101"]   # Allow assert in tests
 
 [tool.ty.environment]
@@ -146,8 +144,7 @@ ignore = [
 python-version = "3.12"
 
 [tool.ty.src]
-# Exclude the two remaining vendored modules and tests; check Algo's own modules.
-exclude = ["library/gcp_compute_location_info.py", "library/lightsail_region_facts.py", "tests/**"]
+exclude = ["tests/**"]
 
 [tool.ty.rules]
 # Optional cloud SDKs are not installed in the base environment.
