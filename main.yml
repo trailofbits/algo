@@ -22,25 +22,12 @@
       no_log: true
       register: ipaddr
 
-    - name: Extract ansible version from pyproject.toml
+    - name: Read the pinned Ansible Core version
       set_fact:
-        ansible_requirement: "{{ lookup('file', 'pyproject.toml') | regex_search('ansible==[0-9]+\\.[0-9]+\\.[0-9]+') }}"
-
-    - name: Parse ansible version requirement
-      set_fact:
-        required_ansible_version:
-          op: "{{ ansible_requirement | regex_replace('^ansible\\s*([~>=<]+)\\s*.*$', '\\1') }}"
-          ver: "{{ ansible_requirement | regex_replace('^ansible\\s*[~>=<]+\\s*(\\d+\\.\\d+(?:\\.\\d+)?).*$', '\\1') }}"
-      when: ansible_requirement is defined
-
-    - name: Get current ansible package version
-      command: uv pip list
-      register: uv_package_list
-      changed_when: false
-
-    - name: Extract ansible version from uv package list
-      set_fact:
-        current_ansible_version: "{{ uv_package_list.stdout | regex_search('ansible\\s+([0-9]+\\.[0-9]+\\.[0-9]+)', '\\1') | first }}"
+        required_ansible_version: >-
+          {{ lookup('file', 'pyproject.toml')
+             | regex_findall('"ansible-core==([0-9]+[.][0-9]+[.][0-9]+)"')
+             | first }}
 
     - name: Verify Python meets Algo VPN requirements
       assert:
@@ -52,15 +39,14 @@
           You must upgrade to at least Python 3.12 to use this version of Algo.
           See for more details - https://trailofbits.github.io/algo/troubleshooting.html#python-version-is-not-supported
 
-    - name: Verify Ansible meets Algo VPN requirements
+    - name: Verify Ansible Core meets Algo VPN requirements
       assert:
         that:
-          - current_ansible_version is version(required_ansible_version.ver, required_ansible_version.op)
+          - ansible_version.full is version(required_ansible_version, '==')
           - not ipaddr.failed
-        msg: >
-          Ansible version is {{ current_ansible_version }}.
-          You must update the requirements to use this version of Algo.
-          Try to run: uv sync
+        msg: >-
+          Ansible Core {{ required_ansible_version }} is required. Running {{ ansible_version.full }}.
+          Run uv sync --locked and launch Algo through ./algo.
 
     - name: Check cryptography library SECP384R1 support
       command: >

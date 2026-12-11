@@ -5,12 +5,14 @@ import configparser
 import json
 import os
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+import yaml
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 
 
@@ -56,6 +58,46 @@ def test_scaleway_module_loads_through_ansible(tmp_path: Path) -> None:
     assert result.returncode != 0, output
     assert "value of zone must be one of" in output, output
     assert token not in output
+
+
+@pytest.mark.parametrize("pin_matches", [True, False])
+def test_deployment_requirements(tmp_path: Path, pin_matches: bool) -> None:
+    """Run the deployment's requirements checks before any provider or server tasks."""
+    root = Path(__file__).resolve().parents[1]
+    setup_play = yaml.safe_load((root / "main.yml").read_text())[0]
+    playbook = tmp_path / "setup.yml"
+    playbook.write_text(yaml.safe_dump([setup_play]))
+    manifest = (root / "pyproject.toml").read_text()
+    if not pin_matches:
+        manifest = re.sub(r'"ansible-core==[^"]+"', '"ansible-core==0.0.0"', manifest)
+    (tmp_path / "pyproject.toml").write_text(manifest)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "ansible.cli.playbook",
+            str(playbook),
+            "--inventory",
+            "localhost,",
+            "--connection",
+            "local",
+            "--extra-vars",
+            json.dumps({"ansible_python_interpreter": sys.executable}),
+        ],
+        cwd=tmp_path,
+        env={**os.environ, "ANSIBLE_CONFIG": str(root / "ansible.cfg")},
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    output = result.stdout + result.stderr
+    if pin_matches:
+        assert result.returncode == 0, output
+    else:
+        assert result.returncode != 0, output
+        assert "Ansible Core 0.0.0 is required" in output
 
 
 @pytest.mark.parametrize(
