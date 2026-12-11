@@ -57,6 +57,7 @@ def test_region_menu(provider, regions, key, fact):
 @pytest.mark.parametrize(
     ("path", "fact", "choices", "prompt", "key"),
     [
+        ("users.yml", "algo_server", "server_list", "_server", "server"),
         ("input.yml", "algo_provider", "providers_map", "_algo_provider", "alias"),
         (
             "roles/cloud-ec2/tasks/prompts.yml",
