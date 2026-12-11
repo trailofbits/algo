@@ -319,11 +319,11 @@ requires-dist = [
     { name = "azure-mgmt-web", marker = "extra == 'azure'", specifier = "==7.3.1" },
     { name = "azure-storage-blob", marker = "extra == 'azure'", specifier = "==12.23.0b1" },
     { name = "azure-storage-file-share", marker = "extra == 'azure'", specifier = "==12.24.0" },
-    { name = "boto3", marker = "extra == 'aws'", specifier = "==1.44.17" },
+    { name = "boto3", marker = "extra == 'aws'", specifier = "==1.44.18" },
     { name = "cryptography", specifier = "==50.0.2" },
     { name = "cs", marker = "extra == 'cloudstack'", specifier = "==5.2.0" },
-    { name = "google-auth", marker = "extra == 'gcp'", specifier = "==2.63.1" },
-    { name = "hcloud", marker = "extra == 'hetzner'", specifier = "==2.27.0" },
+    { name = "google-auth", marker = "extra == 'gcp'", specifier = "==2.63.3" },
+    { name = "hcloud", marker = "extra == 'hetzner'", specifier = "==2.28.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "linode-api4", marker = "extra == 'linode'", specifier = "==5.49.0" },
     { name = "msgraph-sdk", marker = "extra == 'azure'", specifier = "==1.6.0" },
@@ -1178,30 +1178,30 @@ wheels = [
 
 [[package]]
 name = "boto3"
-version = "1.44.17"
+version = "1.44.18"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "botocore" },
     { name = "jmespath" },
     { name = "s3transfer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/40/8e/472c0a53a6b486096d699fd1b7470e1a799b68507827837df4c7364289a8/boto3-1.44.17.tar.gz", hash = "sha256:80d1c0e1df3194d3c4ef1cddec3eaa9a1cb05ac8b3d71f4551ee817334c6ca3a", size = 113616, upload-time = "2026-12-01T16:39:05.185Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/32/20/88578d1af4a43f0f7af294b7acc5950659331389b0e80bff675f89672623/boto3-1.44.18.tar.gz", hash = "sha256:232b51762ec4dc19e3d309f06494b5107101fd487aac9a976f7dfab2a2277304", size = 113600, upload-time = "2026-12-02T17:38:25.246Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cf/1e/d8479fa75f6edaa7cf885ae99e433ecfa7157c7674870cec68fe5ecd28ad/boto3-1.44.17-py3-none-any.whl", hash = "sha256:ecd7ced3f141b2cbab6cfcf57184f6e4c1ce80983df2c0a89af6bf7902934caf", size = 140590, upload-time = "2026-12-01T16:39:03.261Z" },
+    { url = "https://files.pythonhosted.org/packages/14/ff/b6afdb80b12550d58f4fc0b6ba889bf944846c981c14de5f24c6626ee4fc/boto3-1.44.18-py3-none-any.whl", hash = "sha256:f5a718e7a500dbbaa4a229d64f60f3251f66b1d7923eafc7943ac35ffd156797", size = 140590, upload-time = "2026-12-02T17:38:23.841Z" },
 ]
 
 [[package]]
 name = "botocore"
-version = "1.44.17"
+version = "1.44.18"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jmespath" },
     { name = "python-dateutil" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b6/79/03635abae9b72f97dd13dd0b0a75f7bf20e44e7b6fa3770673d45d7cb8b7/botocore-1.44.17.tar.gz", hash = "sha256:3e1356f17ab45d2db18a34bfbf0a7830cd7997c30ef6e54d760d3eec58f49fcf", size = 17759524, upload-time = "2026-12-01T16:39:00.023Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/02/4c/8b1727b2f2ca0de756e4c5c74093a6cf782658179891087af959737cd252/botocore-1.44.18.tar.gz", hash = "sha256:c78f0a2346b4700d77702530d04c1fed525ef0bb9723218eb8a7cfeae07b6b28", size = 17789186, upload-time = "2026-12-02T17:38:20.598Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/22/45/035c7158b7eaf2813f90b0033e2af0d4e1e213eaafcb747d1ca197739c94/botocore-1.44.17-py3-none-any.whl", hash = "sha256:baea5535b4dbfd2fadfaefcfadffa55846f6884f6284f489787b874c97f0a89d", size = 17470503, upload-time = "2026-12-01T16:38:38.998Z" },
+    { url = "https://files.pythonhosted.org/packages/98/07/bcaaa60914561acd75f0414ad0cee98228324fc67ee59ceec29525301f06/botocore-1.44.18-py3-none-any.whl", hash = "sha256:300bc45095e810c5d915cefacdd6ea9ef786fe566aa4e221bf0449b4e0e95076", size = 17501549, upload-time = "2026-12-02T17:38:17.946Z" },
 ]
 
 [[package]]
@@ -1562,15 +1562,15 @@ wheels = [
 
 [[package]]
 name = "google-auth"
-version = "2.63.1"
+version = "2.63.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
     { name = "pyasn1-modules" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/35/0e/e8125c650f126f8703feabca892277f258af7c761fd93f7d51a404e56d75/google_auth-2.63.1.tar.gz", hash = "sha256:f69f387dba9abe536fec87483a749485f2ef0c81bfa79f609d9873e57054a1a5", size = 409098, upload-time = "2026-11-21T20:36:15.511Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9d/70/964bb90b36c51c8f42f5a404c23ccf9644b963ad72412f7fa1750d899fb4/google_auth-2.63.3.tar.gz", hash = "sha256:88963208be0f9c55f54dd7901cbad9c99665be28ef8876a943a8fbaa4e540a4c", size = 421543, upload-time = "2026-12-04T01:57:46.896Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/10/21/868ddea6de119b3e47ee0ae8de70bffabb6c0fe8a6f395ea62bdfb2ec062/google_auth-2.63.1-py3-none-any.whl", hash = "sha256:3c977ca57114a302c2589f3a24be7ca1b6862d30da7619f4230a78809f58a0e9", size = 271264, upload-time = "2026-11-21T20:36:13.886Z" },
+    { url = "https://files.pythonhosted.org/packages/42/53/2ad8c8c238cd77808b34f49041d96d2ea7f29286eed98e8ddfb98fc9e61f/google_auth-2.63.3-py3-none-any.whl", hash = "sha256:20de3285321a509e1497a5bc7e75f35f0bce0fe47f751345b1d2a929d79ea6f0", size = 275480, upload-time = "2026-12-04T01:57:45.245Z" },
 ]
 
 [[package]]
@@ -1597,15 +1597,15 @@ wheels = [
 
 [[package]]
 name = "hcloud"
-version = "2.27.0"
+version = "2.28.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "python-dateutil" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/90/f4/dd36b70e60b0a80fb270145dd541d0e5d7c1a178ebbfd994b748c35354b5/hcloud-2.27.0.tar.gz", hash = "sha256:7636d12431eed15de51ffac37bc3ee70d36a7e1b92b671ce384be108a70f669f", size = 159577, upload-time = "2026-10-05T13:28:21.4Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8c/18/241e418b49241e4f4061161821d6d383eeb0ae9128b2bda887129ed6db74/hcloud-2.28.0.tar.gz", hash = "sha256:e5b54021a301369818c29e3c81e998150f826c3f214357aaf0c8d77e29673239", size = 168952, upload-time = "2026-12-02T10:37:36.109Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e9/9e/67f5295f14f679abd1e695bd0ab41e0fa5f05fac5fddfd26467a917b5ebf/hcloud-2.27.0-py3-none-any.whl", hash = "sha256:668729b7e249fcd8e9aeb50eaa98a5f2e6c5c3f054882e32a3a171cc749e2f8c", size = 113376, upload-time = "2026-10-05T13:28:20.01Z" },
+    { url = "https://files.pythonhosted.org/packages/54/0e/32232bfab6bb21ecc033d81700e7ec685c9e31c1d1a15e56d1d27d5ff9f7/hcloud-2.28.0-py3-none-any.whl", hash = "sha256:e23f26bb276628702da086536aa965cfc63aaa4f932131f62de7051ec9aec16f", size = 123295, upload-time = "2026-12-02T10:37:34.706Z" },
 ]
 
 [[package]]
