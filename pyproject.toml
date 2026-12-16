@@ -23,7 +23,7 @@ py-modules = []
 [project.optional-dependencies]
 # Cloud provider dependencies (installed automatically based on provider selection)
 aws = [
-    "boto3==1.44.18",
+    "boto3==1.44.21",
 ]
 # Keep these SDK pins aligned with azure.azcollection in requirements.yml.
 # The collection imports all of these from azure_rm_common, even for ARM deployments.
@@ -73,7 +73,7 @@ azure = [
     "msgraph-sdk==1.6.0",
 ]
 gcp = [
-    "google-auth==2.63.3",
+    "google-auth==2.63.4",
     "requests>=2.34.2",
 ]
 hetzner = [
