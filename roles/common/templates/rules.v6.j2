@@ -102,6 +102,10 @@ COMMIT
 # DHCP in AWS
 -A INPUT -m conntrack --ctstate NEW -m udp -p udp --dport 546 -d fe80::/64 -j ACCEPT
 
+# Keep EC2 instance metadata private even when the IPv6 endpoint is enabled.
+-A FORWARD -d fd00:ec2::254/128 -j DROP
+-A OUTPUT -d fd00:ec2::254/128 -m owner --gid-owner 15000 -j DROP
+
 # TODO:
 # The IP of the resolver should be bound to a DUMMY interface.
 # DUMMY interfaces are the proper way to install IPs without assigning them any
