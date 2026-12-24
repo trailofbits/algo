@@ -16,7 +16,8 @@
 
 - name: Set the Vultr API Key as a fact
   set_fact:
-    vultr_api_key: "{{ lookup('ansible.builtin.ini', 'key', section='default', file=algo_vultr_config) }}"
+    vultr_api_key: "{{ lookup('ansible.builtin.ini', 'key', section='default', file=algo_vultr_config) | ansible.builtin.register_secret }}"
+  no_log: true
 
 - name: Get regions
   uri:
@@ -26,6 +27,7 @@
     headers:
       Authorization: "Bearer {{ vultr_api_key }}"
   register: _vultr_regions
+  no_log: true
 
 - name: Format regions
   set_fact:
