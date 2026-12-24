@@ -4,9 +4,20 @@
     tmpfs_volume_name: AlgoVPN-{{ IP_subject_alt_name }}
     tmpfs_volume_path: /Volumes
 
-- name: MacOS | mount a ram disk
-  shell: >
-    /usr/sbin/diskutil info "/{{ tmpfs_volume_path }}/{{ tmpfs_volume_name }}/" ||
-    /usr/sbin/diskutil erasevolume HFS+ "{{ tmpfs_volume_name }}" $(hdiutil attach -nomount ram://64000)
-  args:
-    creates: /{{ tmpfs_volume_path }}/{{ tmpfs_volume_name }}
+- name: MacOS | attach a RAM disk
+  command:
+    argv: [/usr/bin/hdiutil, attach, -nomount, 'ram://64000']
+    creates: "{{ tmpfs_volume_path }}/{{ tmpfs_volume_name }}"
+  register: ram_disk
+
+- name: MacOS | format the newly attached RAM disk
+  command:
+    expand_argument_vars: false
+    argv:
+      - /usr/sbin/diskutil
+      - erasevolume
+      - HFS+
+      - "{{ tmpfs_volume_name }}"
+      - "{{ ram_disk.stdout | trim }}"
+  changed_when: true
+  when: ram_disk.changed and not ansible_check_mode
