@@ -161,15 +161,15 @@ preview-features = ["audit-command"]
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
-    "pytest-xdist==3.8.0",  # Parallel test execution
-    "ruff==0.17.6",        # Python linter and formatter
+    "pytest-xdist==3.9.0",  # Parallel test execution
+    "ruff==0.17.8",        # Python linter and formatter
     "yamllint==1.38.0",    # YAML linter
     "ansible-lint==26.11.1", # Ansible and embedded Jinja checks
     "j2lint==1.3.0",       # Jinja2 template linter
-    "prek==0.6.0",        # Same hook runner locally and in CI
+    "prek==0.6.1",        # Same hook runner locally and in CI
     "setuptools==84.2.1", # Audit the installed build tool
-    "ty==1.1.0",         # Keep type checks stable across CI runs
-    "hypothesis==6.170.28",
+    "ty==1.5.0",         # Keep type checks stable across CI runs
+    "hypothesis==6.177.1",
 ]
 
 [tool.pytest.ini_options]
