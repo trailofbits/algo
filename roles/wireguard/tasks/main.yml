@@ -1,15 +1,36 @@
 ---
-- name: Ensure the required config directories exist
-  file:
-    dest: "{{ item }}"
-    state: directory
-    recurse: true
-    mode: "0755"
-  loop:
-    - "{{ wireguard_config_path }}/apple/ios"
-    - "{{ wireguard_config_path }}/apple/macos"
+- name: Protect WireGuard profiles on the controller
   delegate_to: localhost
   become: false
+  tags: update-users
+  block:
+    - name: Ensure the required config directories exist
+      file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0700"
+      loop:
+        - "{{ wireguard_config_path }}"
+        - "{{ wireguard_config_path }}/apple"
+        - "{{ wireguard_config_path }}/apple/ios"
+        - "{{ wireguard_config_path }}/apple/macos"
+
+    - name: Find existing Apple profiles, including retired devices
+      find:
+        paths:
+          - "{{ wireguard_config_path }}/apple/ios"
+          - "{{ wireguard_config_path }}/apple/macos"
+        patterns: "*.mobileconfig"
+        hidden: true
+      register: apple_profiles
+
+    - name: Restore private permissions on older Apple profiles
+      file:
+        path: "{{ item }}"
+        mode: "0600"
+        state: file
+        follow: false
+      loop: "{{ apple_profiles.files | rejectattr('mode', 'equalto', '0600') | map(attribute='path') | list }}"
 
 - name: Include tasks for Debian/Ubuntu
   include_tasks: ubuntu.yml
