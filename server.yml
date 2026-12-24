@@ -17,8 +17,7 @@
           become: false
           when: cloudinit | bool
 
-        - when: inventory_hostname != 'localhost'
-          become: false
+        - become: false
           delegate_to: localhost
           block:
             - name: Ensure the config directory exists
@@ -28,6 +27,7 @@
                 mode: "0700"
 
             - name: Dump the ssh config
+              when: inventory_hostname != 'localhost'
               copy:
                 dest: configs/{{ IP_subject_alt_name }}/ssh_config
                 mode: "0600"
