@@ -72,6 +72,12 @@ That's it! You can now set up clients to connect to your VPN. Proceed to [Config
     "#      Shell access: ssh -F configs/<server_ip>/ssh_config <hostname>  #"
 ```
 
+### Ready-Made Images from Hosting Providers
+
+Some hosting providers offer a virtual machine image that installs Algo for you, with nothing to run on your own computer. These images are built and supported by the provider, not by the Algo project. The server holds your VPN keys, so only use a provider you trust.
+
+* [FFxF](https://ffxf.net/blog/set-up-algo-vpn-vps.html) (Montréal, Canada): select the "Algo VPN" image when ordering a server. Algo installs itself on first boot and generates its keys there. You then download the client configurations with `scp`.
+
 ## Configure the VPN Clients
 
 Certificates and configuration files that users will need are placed in the `configs` directory. Make sure to secure these files since many contain private keys. All files are saved under a subdirectory named with the IP address of your new Algo VPN server.
