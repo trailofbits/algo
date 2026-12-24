@@ -66,6 +66,7 @@
       register: scaleway_created
 
     - name: Patch the cloud-init
+      no_log: true
       uri:
         url: >-
           {{ 'https://api.scaleway.com/instance/v1/zones/' ~ algo_scaleway_zone ~

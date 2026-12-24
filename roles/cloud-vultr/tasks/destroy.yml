@@ -1,6 +1,6 @@
 ---
 - environment:
-    VULTR_API_KEY: "{{ lookup('ini', 'key', section='default', file=algo_vultr_config) }}"
+    VULTR_API_KEY: "{{ vultr_api_key }}"
   block:
     - name: Destroy Vultr instance
       vultr.cloud.instance:
