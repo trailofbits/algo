@@ -102,7 +102,5 @@
 - name: Set additional facts
   set_fact:
     algo_region: >-
-      {%- if region is defined -%}{{ region }}{%-
-      elif _algo_region.user_input -%}{{ do_regions[_algo_region.user_input | int - 1]['slug'] }}{%-
-      else -%}{{ do_regions[default_region | int - 1]['slug'] }}{%-
-      endif -%}
+      {{ region if region is defined else
+         (do_regions | algo_menu_choice(_algo_region.user_input, default_region)).slug }}

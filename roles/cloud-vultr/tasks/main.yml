@@ -3,7 +3,7 @@
   import_tasks: prompts.yml
 
 - environment:
-    VULTR_API_KEY: "{{ lookup('ini', 'key', section='default', file=algo_vultr_config) }}"
+    VULTR_API_KEY: "{{ vultr_api_key }}"
   block:
     - name: Set cloud-init script as fact
       set_fact:
@@ -50,7 +50,7 @@
         hostname: "{{ algo_server_name }}"
         os: "{{ cloud_providers.vultr.os }}"
         plan: "{{ cloud_providers.vultr.size }}"
-        region: "{{ algo_vultr_region }}"
+        region: "{{ algo_region }}"
         firewall_group: "{{ algo_server_name }}"
         state: started
         tags:

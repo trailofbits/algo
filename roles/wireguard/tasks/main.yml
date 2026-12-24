@@ -3,9 +3,9 @@
   file:
     dest: "{{ item }}"
     state: directory
-    recurse: true
-    mode: "0755"
+    mode: "0700"
   loop:
+    - "{{ wireguard_config_path }}"
     - "{{ wireguard_config_path }}/apple/ios"
     - "{{ wireguard_config_path }}/apple/macos"
   delegate_to: localhost

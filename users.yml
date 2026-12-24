@@ -45,10 +45,8 @@
         - name: Set facts based on the input
           set_fact:
             algo_server: >-
-              {%- if server is defined -%}{{ server }}{%-
-              elif _server.user_input -%}{{ server_list[_server.user_input | int - 1].server }}{%-
-              else -%}omit{%-
-              endif -%}
+              {{ server if server is defined else
+                 (server_list | algo_menu_choice(_server.user_input)).server }}
 
         - name: Import host specific variables
           include_vars:

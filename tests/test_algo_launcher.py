@@ -73,3 +73,19 @@ def test_playbook_arguments_and_exit_status(launcher: Path, arguments, playbook,
     assert result.returncode == 23
     calls = [json.loads(line) for line in (launcher / "calls.jsonl").read_text().splitlines()]
     assert calls[-1][-len(options) - 2 :] == ["ansible-playbook", playbook, *options]
+
+
+def test_list_servers_skips_galaxy(launcher: Path):
+    result = run_launcher(launcher, ["list-servers", "my configs"], COLLECTION_STATUS="42")
+    assert result.returncode == 0, result.stderr
+    calls = [json.loads(line) for line in (launcher / "calls.jsonl").read_text().splitlines()]
+    assert calls == [["run", "--locked", "python3", "scripts/list_servers.py", "my configs"]]
+
+
+def test_ubuntu_bootstrap_with_closed_stdin(tmp_path: Path):
+    release = tmp_path / "lsb_release"
+    release.write_text("#!/bin/sh\necho Ubuntu\n")
+    release.chmod(0o700)
+    result = run_launcher(tmp_path, [])
+    assert result.returncode == 1
+    assert "Install uv before starting Algo without interactive input" in result.stderr

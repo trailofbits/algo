@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 from ansible.module_utils import basic
+from ansible.parsing.dataloader import DataLoader
+from ansible.template import Templar
 
 
 @pytest.fixture
@@ -36,10 +38,13 @@ def aws(monkeypatch, tmp_path):
     return client
 
 
-def run_module(monkeypatch, name, arguments):
-    module = importlib.import_module(f"ansible_collections.amazon.aws.plugins.modules.{name}")
-    manifest = Path(module.__file__).parents[2] / "MANIFEST.json"
-    assert json.loads(manifest.read_text())["collection_info"]["version"] == "12.1.0"
+def run_module(monkeypatch, name, arguments, *, expected_status=0):
+    if name == "lightsail_region_facts":
+        module = importlib.import_module(name)
+    else:
+        module = importlib.import_module(f"ansible_collections.amazon.aws.plugins.modules.{name}")
+        manifest = Path(module.__file__).parents[2] / "MANIFEST.json"
+        assert json.loads(manifest.read_text())["collection_info"]["version"] == "12.1.0"
     parameters = {
         "region": "us-east-1",
         "aws_access_key": "fixture-access",
@@ -53,8 +58,19 @@ def run_module(monkeypatch, name, arguments):
     with redirect_stdout(output), pytest.raises(SystemExit) as status:
         module.main()
     result = json.loads(output.getvalue())
-    assert status.value.code == 0, result
+    assert status.value.code == expected_status, result
     return result
+
+
+def test_ec2_image_uses_session_token():
+    loader = DataLoader()
+    path = Path(__file__).resolve().parents[1] / "roles/cloud-ec2/tasks/main.yml"
+    tasks = loader.load_from_file(str(path), trusted_as_template=True)
+    lookup = next(task for task in tasks if task.get("name") == "Locate official AMI for region")
+    arguments = next(value for key, value in lookup.items() if key.split(".")[-1] == "ec2_ami_info")
+    token = secrets.token_hex(16)
+    templar = Templar(loader=loader, variables={"session_token": token})
+    assert templar.template(arguments["aws_session_token"]) == token
 
 
 def test_ec2_image_discovery_uses_boto3_and_returns_expected_fields(aws, monkeypatch):
@@ -137,3 +153,22 @@ def test_cloudformation_creates_template_body_and_returns_stack_outputs(aws, mon
         stub.assert_no_pending_responses()
     assert result["changed"]
     assert result["stack_outputs"]["ElasticIP"] == "192.0.2.1"
+
+
+@pytest.mark.parametrize("denied", [False, True])
+def test_lightsail_region_discovery(aws, monkeypatch, denied):
+    """Exercise the production Lightsail call and its response to an AWS denial."""
+    from botocore.stub import Stubber
+
+    with Stubber(aws("lightsail")) as stub:
+        params = {"includeAvailabilityZones": False}
+        if denied:
+            stub.add_client_error("get_regions", service_error_code="AccessDenied", expected_params=params)
+            result = run_module(monkeypatch, "lightsail_region_facts", {}, expected_status=1)
+            assert "AccessDenied" in result["msg"]
+        else:
+            regions = [{"name": "us-east-1", "displayName": "Virginia"}]
+            stub.add_response("get_regions", {"regions": regions}, params)
+            result = run_module(monkeypatch, "lightsail_region_facts", {})
+            assert result["changed"] is False and result["data"]["regions"] == regions
+        stub.assert_no_pending_responses()

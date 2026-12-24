@@ -5,9 +5,6 @@
     state: restarted
     daemon_reload: true
 
-- name: restart apparmor
-  service: name=apparmor state=restarted
-
 - name: rereadcrls
   shell: |
     # Check if StrongSwan is actually running

@@ -135,9 +135,9 @@ def test_strongswan_templates():
                 env.filters["b64decode"] = mock_b64decode
                 env.tests["version"] = mock_version
 
-                # For client templates, add item context
+                # Client configuration uses the selected VPN user.
                 if "client" in template_name:
-                    test_vars["item"] = "testuser"
+                    test_vars["vpn_user"] = "testuser"
 
                 template = env.get_template(template_name)
                 output = template.render(**test_vars)

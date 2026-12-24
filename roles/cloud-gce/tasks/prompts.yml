@@ -62,9 +62,8 @@
 - name: Set region as a fact
   set_fact:
     algo_region: >-
-      {% if region is defined %}{{ region -}}
-      {% elif _gce_region.user_input %}{{ gce_regions[_gce_region.user_input | int - 1].name -}}
-      {% else %}{{ gce_regions[default_region | int - 1].name }}{% endif %}
+      {{ region if region is defined else
+         (gce_regions | algo_menu_choice(_gce_region.user_input, default_region)).name }}
 
 - name: Get zones
   gcp_compute_location_info:

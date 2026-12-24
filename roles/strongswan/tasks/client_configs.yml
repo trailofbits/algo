@@ -4,6 +4,7 @@
     set -o pipefail
     cat private/{{ item }}.p12 |
     base64
+  no_log: true
   register: PayloadContent
   changed_when: false
   args:
@@ -28,17 +29,20 @@
 - name: Build the client ipsec config file
   template:
     src: client_ipsec.conf.j2
-    dest: "{{ ipsec_config_path }}/manual/{{ item }}.conf"
+    dest: "{{ ipsec_config_path }}/manual/{{ vpn_user }}.conf"
     mode: '0600'
   loop: "{{ users }}"
-
+  loop_control:
+    loop_var: vpn_user
 
 - name: Build the client ipsec secret file
   template:
     src: client_ipsec.secrets.j2
-    dest: "{{ ipsec_config_path }}/manual/{{ item }}.secrets"
+    dest: "{{ ipsec_config_path }}/manual/{{ vpn_user }}.secrets"
     mode: '0600'
   loop: "{{ users }}"
+  loop_control:
+    loop_var: vpn_user
 
 - name: Restrict permissions for the local private directories
   file:

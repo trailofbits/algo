@@ -1,5 +1,6 @@
 """Verify Docker config persistence with a disposable deployment process."""
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -83,10 +84,14 @@ def check_bootstrap_failure(image: str, *, existing_log: bool) -> None:
         for name, body in {
             "apt-get": "printf '%s\\n' \"$@\" >> /test/packages\n",
             "curl": "exit 0\n",
-            "git": "printf '%s\\n' \"$@\" > /test/git-args\nmkdir -p /opt/algo\n",
-            "jq": "printf '[\"user1\"]\\n'\n",
+            "git": (
+                "printf '%s\\n' \"$@\" > /test/git-args\nmkdir -p /opt/algo\n"
+                "cp /algo/algo /algo/requirements.yml /opt/algo/\n"
+            ),
             "uv": (
-                "if [[ $1 == run ]]; then\n"
+                "if [[ $3 == ansible-galaxy ]]; then\n"
+                "  printf '%s\\n' \"$@\" > /test/galaxy-args\n"
+                "elif [[ $3 == ansible-playbook ]]; then\n"
                 "  printf '%s\\n' \"$@\" > /test/uv-args\n"
                 "  echo 'deployment failed'\n"
                 "  exit 23\n"
@@ -105,6 +110,8 @@ def check_bootstrap_failure(image: str, *, existing_log: bool) -> None:
                 "/bin/bash",
                 "--env",
                 "PATH=/test/bin:/usr/local/bin:/usr/bin:/bin",
+                "--env",
+                "USERS=alice,deploy-user",
                 "--mount",
                 f"type=bind,source={temporary},target=/test",
                 "--mount",
@@ -123,7 +130,10 @@ def check_bootstrap_failure(image: str, *, existing_log: bool) -> None:
         assert result.returncode == 23, result.stdout + result.stderr
         assert "main" in (temporary / "git-args").read_text().splitlines()
         assert "git" in (temporary / "packages").read_text().splitlines()
-        assert "local_install_confirmed=true" in (temporary / "uv-args").read_text()
+        assert "requirements.yml" in (temporary / "galaxy-args").read_text().splitlines()
+        arguments = (temporary / "uv-args").read_text().splitlines()
+        assert "local_install_confirmed=true" in arguments
+        assert json.loads(next(arg for arg in arguments if arg.startswith("{"))) == {"users": ["alice", "deploy-user"]}
         assert (logs / "algo.log").stat().st_mode & 0o077 == 0
 
 
@@ -170,7 +180,7 @@ def check_unwritable_data(image: str, data_path: str) -> None:
         )
         assert result.returncode != 0, result.stdout + result.stderr
         message = f"Cannot write generated configurations to {data_path}"
-        assert message in result.stdout + result.stderr
+        assert message in result.stdout + result.stderr, result.stdout + result.stderr
         assert "deployment-started" not in result.stdout
 
 

@@ -23,7 +23,7 @@ installRequirements() {
   apt-get install \
     curl \
     git \
-    jq -y
+    python3 -y
 
   # Install uv
   curl -LsSf https://github.com/astral-sh/uv/releases/download/0.13.7/uv-installer.sh | sh
@@ -33,9 +33,6 @@ installRequirements() {
 getAlgo() {
   [ ! -d "algo" ] && git clone "https://github.com/${REPO_SLUG}" -b "${REPO_BRANCH}" algo
   cd algo
-
-  # uv handles all dependency installation automatically
-  uv sync --locked
 }
 
 publicIpFromInterface() {
@@ -125,15 +122,16 @@ publicIpFromMetadata() {
 deployAlgo() {
   getAlgo
 
-  cd /opt/algo
-
   export ANSIBLE_LOCAL_TEMP="${HOME}/.ansible/tmp"
   export ANSIBLE_REMOTE_TEMP="${HOME}/.ansible/tmp"
 
   install -m 0600 /dev/null /var/log/algo.log
 
+  local users_json
+  users_json=$(python3 -c 'import json, sys; print(json.dumps({"users": sys.argv[1].split(",")}))' "$USERS")
+
   # shellcheck disable=SC2086
-  uv run --locked ansible-playbook main.yml \
+  ./algo \
     -e provider=local \
     -e local_install_confirmed=true \
     -e "ondemand_cellular=${ONDEMAND_CELLULAR}" \
@@ -143,7 +141,7 @@ deployAlgo() {
     -e "dns_adblocking=${DNS_ADBLOCKING}" \
     -e "ssh_tunneling=${SSH_TUNNELING}" \
     -e "endpoint=$ENDPOINT" \
-    -e "users=$(echo "$USERS" | jq -Rc 'split(",")')" \
+    -e "$users_json" \
     -e server=localhost \
     -e ssh_user=root \
     -e "${EXTRA_VARS}" \

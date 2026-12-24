@@ -106,3 +106,22 @@ def test_invalid_whitelist_preserves_previous_blocklist(adblock):
     assert (config / "blacklist.txt").read_text() == "previous.example\n"
     assert not (script.parent / "restarted").exists()
     assert "Failed to filter" in result.stderr
+
+
+def test_hosts_with_comments_whitespace_and_aliases(adblock):
+    script, config = adblock
+    hosts = (
+        "  0.0.0.0 ads.example alias.example # two names\r\n"
+        "127.0.0.1 localhost\r\n"
+        "0.0.0.0 localhost-metrics.example\r\n"
+        "::1 localhost ip6-localhost ip6-loopback\r\n"
+        "standalone.example # domain list\n"
+    )
+    result = refresh(script, HOSTS=hosts)
+    assert result.returncode == 0, result.stderr
+    assert (config / "blacklist.txt").read_text().splitlines() == [
+        "ads.example",
+        "alias.example",
+        "localhost-metrics.example",
+        "standalone.example",
+    ]

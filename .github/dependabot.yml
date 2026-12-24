@@ -55,3 +55,14 @@ updates:
       docker:
         patterns:
           - "*"
+
+  # The IPsec test exercises the strongSwan shipped by Ubuntu 24.04.
+  - package-ecosystem: "docker"
+    directory: "/tests/e2e/ipsec-client"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "ubuntu"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

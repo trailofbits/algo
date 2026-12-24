@@ -93,3 +93,9 @@ def test_cli_missing_dir():
         check=True,
     )
     assert json.loads(result.stdout) == []
+
+
+def test_lists_localhost_alias_only_once(configs_dir):
+    (configs_dir / "localhost").symlink_to("10.0.0.1", target_is_directory=True)
+    servers = list_servers(configs_dir)
+    assert [s["server"] for s in servers] == ["10.0.0.1", "10.0.0.2"]

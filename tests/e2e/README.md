@@ -1,7 +1,7 @@
 # End-to-End VPN Connectivity Tests
 
-This directory contains end-to-end tests that verify actual VPN connectivity
-using Linux network namespaces.
+These tests connect isolated WireGuard and strongSwan clients to an Algo server
+on a disposable Linux host.
 
 ## Architecture
 
@@ -17,9 +17,9 @@ using Linux network namespaces.
 +---------------------------+                    +---------------------------+
 ```
 
-The test creates a network namespace that simulates a VPN client. Traffic from
-the namespace routes through a veth pair to the host, which NATs it to allow
-the client to connect to the VPN server running on localhost.
+The WireGuard client reaches the server through the veth pair. The Ubuntu 24.04
+IPsec client reaches the server through the Docker bridge. It authenticates with
+the selected user's generated profile, certificate and private key.
 
 ## Running Locally (Linux)
 
@@ -44,23 +44,23 @@ sudo tests/e2e/test-vpn-connectivity.sh ipsec
 Use [Multipass](https://multipass.run/) to run an Ubuntu VM:
 
 ```bash
-# Launch and mount algo directory
+# Launch a disposable VM and copy the committed checkout
 multipass launch 22.04 --name algo-test --cpus 2 --memory 4G --disk 20G
-multipass mount ~/path/to/algo algo-test:/home/ubuntu/algo
+multipass exec algo-test -- mkdir -p /home/ubuntu/algo
+git archive HEAD | multipass exec algo-test -- tar -x -C /home/ubuntu/algo
 multipass shell algo-test
 
 # Inside VM: install dependencies and deploy
 sudo apt-get update
-sudo apt-get install -y python3-pip wireguard-tools strongswan libxml2-utils dnsutils
-curl -LsSf https://astral.sh/uv/install.sh | sh && source ~/.bashrc
-cd ~/algo && uv sync
-uv run ansible-playbook main.yml -e "provider=local"
+sudo apt-get install -y docker.io wireguard-tools strongswan libxml2-utils dnsutils tcpdump
+cd ~/algo
+./algo -e provider=local
 
 # Run tests
 sudo tests/e2e/test-vpn-connectivity.sh both
 
 # Cleanup (from macOS)
-multipass delete algo-test && multipass purge
+multipass delete --purge algo-test
 ```
 
 ## Requirements
@@ -71,7 +71,8 @@ multipass delete algo-test && multipass purge
 - Required tools:
   - `iproute2` (ip netns)
   - `wireguard-tools` (wg, wg-quick)
-  - `strongswan` (ipsec, swanctl)
+  - `strongswan` and Docker Engine for IPsec
+  - `tcpdump` for WireGuard diagnostics
   - `libxml2-utils` (xmllint)
   - `openssl`
   - `dnsutils` (host)
@@ -88,7 +89,8 @@ The tests assume Algo's default network configuration:
 
 If you've customized `wireguard_network_ipv4` or `local_service_ip` in your
 deployment, the tests will fail. The CI workflow creates users `alice` and `bob`
-specifically for testing.
+specifically for testing. Set the endpoint to `127.0.0.1`, enable DNS and retain
+the IPsec PKI. The server and its client run on the same Linux host.
 
 ## What Gets Tested
 
@@ -104,28 +106,18 @@ specifically for testing.
 5. DNS resolution through VPN (172.16.0.1) works
 
 ### IPsec Tests
-1. Certificate and key files exist
-2. Certificate chain validates
-3. IPsec service is running and listening
-4. IPsec ports (500, 4500) are reachable
-5. DNS service is responding
 
-## Test Flow
-
-1. **Setup**: Create `algo-client` network namespace with veth pair
-2. **Validate**: Check mobileconfig XML and certificates
-3. **WireGuard**: Start wg-quick in namespace, verify handshake and connectivity
-4. **IPsec**: Verify certificates and service status
-5. **Cleanup**: Remove namespace, NAT rules, and temp files
+1. Build the Ubuntu client and mount its generated files read-only.
+2. Negotiate an IKEv2 connection and verify that the kernel installed the tunnel.
+3. Resolve DNS from the address assigned to the client through the tunnel.
 
 ## Troubleshooting
 
 ### Common Issues
 
 **Namespace already exists**
-```bash
-sudo ip netns del algo-client
-```
+
+Check `ip netns list` and let any active test finish before retrying.
 
 **WireGuard handshake timeout**
 - Check firewall allows UDP 51820
@@ -135,7 +127,7 @@ sudo ip netns del algo-client
 **IPsec connection failed**
 - Verify strongswan service: `sudo systemctl status strongswan-starter`
 - Check certificates: `openssl verify -CAfile cacert.pem user.crt`
-- Review logs: `sudo journalctl -u strongswan -n 50`
+- Review logs: `sudo journalctl -u strongswan-starter -n 50`
 
 **DNS resolution failed**
 - Check dnscrypt-proxy: `sudo systemctl status dnscrypt-proxy`

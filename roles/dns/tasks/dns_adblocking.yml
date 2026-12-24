@@ -10,8 +10,8 @@
 - name: Adblock script added to cron
   cron:
     name: Adblock hosts update
-    minute: "{{ range(0, 60) | random }}"
-    hour: "{{ range(0, 24) | random }}"
+    minute: "{{ range(0, 60) | random(seed=inventory_hostname ~ '-minute') }}"
+    hour: "{{ range(0, 24) | random(seed=inventory_hostname ~ '-hour') }}"
     job: /usr/local/sbin/adblock.sh
     user: root
 

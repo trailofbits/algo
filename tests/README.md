@@ -22,7 +22,7 @@ install VPN services or change the host network. Ansible failures and invalid ou
 | `test_user_preflight.py` | User-update identity and SSH connectivity checks |
 | `network/` | Host firewall rules, cloud ingress requests, DNS rebinding protection, and protocol combinations |
 | `unit/` | Configuration, template, provider, and server-list regressions |
-| `e2e/` | Deployed WireGuard connectivity, plus IPsec certificate and service checks |
+| `e2e/` | Authenticated WireGuard and IPsec tunnels and DNS through each tunnel |
 
 Certificate tests generate fresh IPv4 and dual-stack PKI in temporary directories. They never read
 saved deployments under `configs/`. OpenSSL verifies the chains and encrypted client exports.
@@ -67,8 +67,7 @@ the command installs them only in the disposable test container.
 CI runs every hook in `.pre-commit-config.yaml`. Python tools and the hook runner use `uv.lock`;
 prek installs the remaining pinned tools. The `All Required Tests` job requires every CI job to pass.
 
-For deployed VPN checks, see [E2E tests](e2e/README.md). IPsec checks currently verify certificates
-and service availability; they do not establish a client tunnel.
+For deployed VPN checks, see [E2E tests](e2e/README.md). The IPsec test connects an Ubuntu client with its generated certificate and key.
 
 ## Writing tests
 

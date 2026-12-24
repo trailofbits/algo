@@ -17,7 +17,6 @@
       file:
         dest: "{{ ipsec_pki_path }}/{{ item }}"
         state: directory
-        recurse: true
         mode: "0700"
       loop:
         - certs
@@ -28,7 +27,6 @@
       file:
         dest: "{{ ipsec_config_path }}/{{ item }}"
         state: directory
-        recurse: true
         mode: "0700"
       loop:
         - apple
