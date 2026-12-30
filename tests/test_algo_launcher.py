@@ -11,6 +11,15 @@ import pytest
 LAUNCHER = Path(__file__).resolve().parents[1] / "algo"
 
 
+def test_ubuntu_bootstrap_with_closed_stdin(tmp_path: Path):
+    release = tmp_path / "lsb_release"
+    release.write_text("#!/bin/sh\necho Ubuntu\n")
+    release.chmod(0o700)
+    result = run_launcher(tmp_path, [])
+    assert result.returncode == 1
+    assert "Install uv before starting Algo without interactive input" in result.stderr
+
+
 @pytest.fixture
 def launcher(tmp_path: Path):
     """Replace the external uv process with an argument recorder."""
