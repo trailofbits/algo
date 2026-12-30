@@ -179,6 +179,10 @@ if ! command -v uv &>/dev/null; then
   fi
 
   echo "✓ uv installed successfully via ${UV_INSTALL_METHOD}!"
+fi >&2
+
+if [[ ${1:-} == list-servers ]]; then
+  exec uv run --locked python3 scripts/list_servers.py "${@:2}"
 fi
 
 # Install Ansible Galaxy collections if requirements.yml exists
@@ -211,9 +215,6 @@ destroy)
     exit 1
   fi
   uv run --locked ansible-playbook destroy.yml -e "server_ip=$2" "${@:3}"
-  ;;
-list-servers)
-  uv run --locked python3 scripts/list_servers.py "${@:2}"
   ;;
 *)
   uv run --locked ansible-playbook main.yml "$@"
