@@ -69,3 +69,34 @@ def test_wireguard_dns_port_redirection(ansible_templar, family):
     content = templar.template(trust_as_template(expression))
     assert "--dports 53,51820 -j ACCEPT" in content
     assert "--dport 53 -j REDIRECT --to-port 51820" in content
+
+
+@pytest.mark.parametrize("family", [4, 6])
+@pytest.mark.parametrize("scenario", CASES)
+@pytest.mark.parametrize("port", [53, 51820])
+def test_vpn_sources_require_their_tunnel(ansible_templar, family, scenario, port):
+    """Enforce ingress before DNS, shared client traffic and other early accepts."""
+    wireguard, ipsec, _, networks = scenario
+    templar = ansible_templar(
+        wireguard_enabled=wireguard,
+        wireguard_interface="vpn7",
+        wireguard_port=port,
+        ipsec_enabled=ipsec,
+        BetweenClients_DROP=False,
+        block_smb=False,
+    )
+    expression = f"{{{{ lookup('template', 'roles/common/templates/rules.v{family}.j2') }}}}"
+    content = templar.template(trust_as_template(expression)).split("*filter", 1)[1]
+    for chain in ("INPUT", "FORWARD"):
+        rules = [line for line in content.splitlines() if line.startswith(f"-A {chain} ") and "-i lo " not in line]
+        guards = (
+            (1, "! -i vpn7"),
+            (2, "-m policy --dir in --pol none"),
+        )
+        for network, match in guards:
+            source = f"10.{network}.0.0/24" if family == 4 else f"fd0{network}::/64"
+            guard = f"-A {chain} -s {source} {match} -j DROP"
+            if network in networks:
+                assert rules.index(guard) < next(i for i, rule in enumerate(rules) if rule.endswith("-j ACCEPT"))
+            else:
+                assert guard not in rules

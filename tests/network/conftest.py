@@ -34,6 +34,7 @@ def ansible_templar(ansible_loader):
             },
             ansible_ssh_port=4160,
             wireguard_port_avoid=53,
+            wireguard_interface="wg0",
             wireguard_port_actual=51820,
             wireguard_network_ipv4="10.1.0.0/24",
             wireguard_network_ipv6="fd01::/64",

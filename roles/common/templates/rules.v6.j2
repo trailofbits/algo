@@ -77,6 +77,16 @@ COMMIT
 
 # Accept packets destined for localhost
 -A INPUT -i lo -j ACCEPT
+# Check VPN source addresses before any DNS, client or connection-state exceptions.
+{% for chain in ['INPUT', 'FORWARD'] %}
+{% if wireguard_enabled | bool %}
+-A {{ chain }} -s {{ wireguard_network_ipv6 }} ! -i {{ wireguard_interface }} -j DROP
+{% endif %}
+{% if ipsec_enabled | bool %}
+-A {{ chain }} -s {{ strongswan_network_ipv6 }} -m policy --dir in --pol none -j DROP
+{% endif %}
+{% endfor %}
+
 # Accept any packet from an open TCP connection
 -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
 {% if ipsec_enabled | bool %}
