@@ -18,6 +18,7 @@ name: Integration Tests
       - 'roles/**'
       - 'playbooks/**'
       - 'library/**'
+      - 'filter_plugins/**'
       - 'tests/e2e/**'
       - '.github/actions/setup-uv/**'
       - '.github/workflows/integration-tests.yml'
