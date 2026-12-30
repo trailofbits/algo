@@ -67,6 +67,7 @@
           import_tasks: playbooks/user-preflight.yml
 
         - when: ipsec_enabled | bool
+          no_log: true
           block:
             - name: CA password prompt
               pause:
@@ -78,7 +79,7 @@
             - name: Set facts based on the input
               set_fact:
                 CA_password: >-
-                  {%- if ca_password is defined -%}{{ ca_password }}{%-
+                  {%- if ca_password is defined -%}{{ ca_password | ansible.builtin.register_secret }}{%-
                   elif _ca_password.user_input -%}{{ _ca_password.user_input }}{%-
                   else -%}omit{%-
                   endif -%}
@@ -88,6 +89,7 @@
           become: false
 
         - name: Add the server to the vpn-host group
+          no_log: true
           add_host:
             name: "{{ algo_server }}"
             groups: vpn-host
