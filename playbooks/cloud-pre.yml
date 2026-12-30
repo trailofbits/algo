@@ -1,19 +1,28 @@
 ---
 - block:
+    - name: Collect the invocation environment
+      command:
+        expand_argument_vars: false
+        argv:
+          - ./algo-showenv.sh
+          - 'algo_provider "{{ algo_provider }}"'
+          - >-
+            {{ 'algo_ondemand_cellular "' ~ algo_ondemand_cellular ~ '"' if ipsec_enabled | bool else omit }}
+          - >-
+            {{ 'algo_ondemand_wifi "' ~ algo_ondemand_wifi ~ '"' if ipsec_enabled | bool else omit }}
+          - >-
+            {{ 'algo_ondemand_wifi_exclude "' ~ algo_ondemand_wifi_exclude ~ '"' if ipsec_enabled | bool else omit }}
+          - 'algo_dns_adblocking "{{ algo_dns_adblocking }}"'
+          - 'algo_ssh_tunneling "{{ algo_ssh_tunneling }}"'
+          - 'wireguard_enabled "{{ wireguard_enabled }}"'
+          - 'dns_encryption "{{ dns_encryption }}"'
+      register: invocation_environment
+      changed_when: false
+      tags: debug
+
     - name: Display the invocation environment
-      shell: >
-            ./algo-showenv.sh \
-              'algo_provider "{{ algo_provider }}"' \
-              {% if ipsec_enabled %}
-              'algo_ondemand_cellular "{{ algo_ondemand_cellular }}"' \
-              'algo_ondemand_wifi "{{ algo_ondemand_wifi }}"' \
-              'algo_ondemand_wifi_exclude "{{ algo_ondemand_wifi_exclude }}"' \
-              {% endif %}
-              'algo_dns_adblocking "{{ algo_dns_adblocking }}"' \
-              'algo_ssh_tunneling "{{ algo_ssh_tunneling }}"' \
-              'wireguard_enabled "{{ wireguard_enabled }}"' \
-              'dns_encryption "{{ dns_encryption }}"' \
-              > /dev/tty || true
+      debug:
+        msg: "{{ invocation_environment.stdout_lines }}"
       tags: debug
 
     - name: Install cloud provider dependencies

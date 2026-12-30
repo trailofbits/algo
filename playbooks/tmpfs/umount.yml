@@ -6,17 +6,26 @@
   when: facts.ansible_facts['system'] == "Linux"
 
 - block:
-    - name: MacOS | check fs the ramdisk exists
-      command: /usr/sbin/diskutil info "{{ facts.tmpfs_volume_name }}"
+    - name: MacOS | check whether the RAM disk is mounted
+      command:
+        expand_argument_vars: false
+        argv:
+          - /usr/sbin/diskutil
+          - info
+          - "{{ facts.tmpfs_volume_path }}/{{ facts.tmpfs_volume_name }}"
       failed_when: false
       changed_when: false
       register: diskutil_info
 
-    - name: MacOS | unmount and eject the ram disk
-      shell: >
-        /usr/sbin/diskutil umount force "/{{ facts.tmpfs_volume_path }}/{{ facts.tmpfs_volume_name }}/" &&
-        /usr/sbin/diskutil eject "{{ facts.tmpfs_volume_name }}"
-      changed_when: false
+    - name: MacOS | unmount and detach the RAM disk
+      command:
+        expand_argument_vars: false
+        argv:
+          - /usr/bin/hdiutil
+          - detach
+          - "{{ facts.tmpfs_volume_path }}/{{ facts.tmpfs_volume_name }}"
+          - -force
+      changed_when: true
       when: diskutil_info.rc == 0
       register: result
       until: result.rc == 0
