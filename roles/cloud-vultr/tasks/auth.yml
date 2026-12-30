@@ -19,5 +19,5 @@
 
 - name: Set the Vultr API Key as a fact
   set_fact:
-    vultr_api_key: "{{ lookup('ansible.builtin.ini', 'key', section='default', file=algo_vultr_config) }}"
+    vultr_api_key: "{{ lookup('ansible.builtin.ini', 'key', section='default', file=algo_vultr_config) | ansible.builtin.register_secret }}"
   no_log: true

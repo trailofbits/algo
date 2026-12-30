@@ -3,14 +3,14 @@
   import_tasks: prompts.yml
 
 - name: Upload the SSH key
-  digital_ocean_sshkey:
+  community.digitalocean.digital_ocean_sshkey:
     oauth_token: "{{ algo_do_token }}"
     name: "{{ SSH_keys.comment }}"
     ssh_pub_key: "{{ lookup('file', SSH_keys.public) }}"
   register: do_ssh_key
 
 - name: Creating a droplet...
-  digital_ocean_droplet:
+  community.digitalocean.digital_ocean_droplet:
     state: present
     name: "{{ algo_server_name }}"
     oauth_token: "{{ algo_do_token }}"

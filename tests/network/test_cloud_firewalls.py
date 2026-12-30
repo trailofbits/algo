@@ -50,10 +50,11 @@ def test_cloud_template_ingress(ansible_loader, ansible_templar, scenario, provi
             f"{path}/tasks/cloudformation.yml",
             trusted_as_template=True,
         )
-        task = find_action(tasks, "cloudformation")
+        action = "amazon.aws.cloudformation"
+        task = find_action(tasks, action)
         # BaseLoader preserves CloudFormation tags as data; it cannot construct Python objects.
         document = yaml.load(
-            templar.template(task["cloudformation"]["template_body"]),
+            templar.template(task[action]["template_body"]),
             yaml.BaseLoader,  # noqa: S506
         )
         if provider == "ec2":
@@ -120,13 +121,14 @@ def test_shared_gce_firewall_preserves_other_deployments(ansible_loader, ansible
         "roles/cloud-gce/tasks/main.yml",
         trusted_as_template=True,
     )
-    task = find_action(tasks, "gcp_compute_firewall")
+    action = "google.cloud.gcp_compute_firewall"
+    task = find_action(tasks, action)
     templar = ansible_templar(
         wireguard_enabled=wireguard,
         ipsec_enabled=ipsec,
         wireguard_port=42123,
     )
-    allowed = templar.template(task["gcp_compute_firewall"]["allowed"])
+    allowed = templar.template(task[action]["allowed"])
     udp = [rule for rule in allowed if rule["ip_protocol"] == "udp"]
     assert all(rule["ports"] for rule in udp), "Empty GCE port lists open every UDP port"
     assert {int(port) for rule in udp for port in rule["ports"]} == {500, 4500, 42123}

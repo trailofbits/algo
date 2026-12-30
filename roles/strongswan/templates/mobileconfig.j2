@@ -96,7 +96,7 @@
                     <integer>1440</integer>
                 </dict>
                 <key>LocalIdentifier</key>
-                <string>{{ item.0 }}@{{ openssl_constraint_random_id }}</string>
+                <string>{{ bundle.item }}@{{ openssl_constraint_random_id }}</string>
                 <key>PayloadCertificateUUID</key>
                 <string>{{ pkcs12_PayloadCertificateUUID }}</string>
                 <!-- Use ECDSA P-384 certificates for strong security -->
@@ -148,10 +148,10 @@
             <key>Password</key>
             <string>{{ p12_export_password }}</string>
             <key>PayloadCertificateFileName</key>
-            <string>{{ item.0 }}.p12</string>
+            <string>{{ bundle.item }}.p12</string>
             <key>PayloadContent</key>
             <data>
-            {{ item.1.stdout }}
+            {{ bundle.content }}
             </data>
             <key>PayloadDescription</key>
             <string>Adds a PKCS#12-formatted certificate</string>

@@ -23,7 +23,7 @@ def test_powershell_passes_directory_arguments_and_status(tmp_path: Path, inside
     else:
         program.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$RECORD"\nexit 23\n')
     program.chmod(0o755)
-    args = ["update-users", "-e", "server=home office"]
+    args = ["update-users", "-e", "server=home office", "-e", "label=R&D"]
     env = {**os.environ, "RECORD": str(record), "PATH": f"{tmp_path}:{os.environ['PATH']}", "WSLENV": "VARNAME"}
     env.pop("WSL_DISTRO_NAME", None)
     if inside_wsl:

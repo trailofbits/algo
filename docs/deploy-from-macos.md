@@ -9,13 +9,13 @@ Algo handles all Python setup automatically. Simply:
 1. Get Algo: `git clone https://github.com/trailofbits/algo.git && cd algo`
 2. Run Algo: `./algo`
 
-The first time you run `./algo`, it will automatically install the required Python environment (Python 3.12+) using [uv](https://docs.astral.sh/uv/), a fast Python package manager. This works on all macOS versions without any manual Python installation.
+The first time you run `./algo`, [uv](https://docs.astral.sh/uv/) installs the dependencies and downloads Python 3.13 if needed.
 
 ## What happens automatically
 
 When you run `./algo` for the first time:
 - uv is installed automatically using curl
-- Python 3.12+ is installed and managed by uv
+- uv manages Python 3.13 for Algo
 - All required dependencies (Ansible, etc.) are installed
 - Your VPN deployment begins
 

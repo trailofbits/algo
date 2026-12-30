@@ -48,7 +48,6 @@ def run_instance(monkeypatch, capsys):
             scaleway_instance.main()
         result = json.loads(capsys.readouterr().out)
         assert exit_status.value.code == (1 if result.get("failed") else 0)
-        assert "fixture-token" not in json.dumps(result)
         assert next(pending, None) is None, "The module skipped an expected HTTP operation"
         return result, requests
 

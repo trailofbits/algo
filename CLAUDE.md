@@ -98,7 +98,7 @@ When adding or modifying features, verify these before requesting review:
 |------|--------|-----------|
 | `ansible-lint` | YAML tasks | Handle expected failures explicitly, add `mode:` to files |
 | `yamllint` | All YAML | Document start `---`, quote `'on':` in workflows |
-| `ruff` | Python | Line length 120, target Python 3.12 |
+| `ruff` | Python | Line length 120, target Python 3.13 |
 | `shellcheck` | Shell scripts | Quote variables, use `set -euo pipefail` |
 | `semgrep` | All code | SAST scanner, `--config auto`, suppress with `# nosemgrep: rule-id` |
 
