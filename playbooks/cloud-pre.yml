@@ -36,12 +36,20 @@
         privatekey_path: "{{ SSH_keys.private }}"
         format: OpenSSH
 
-    - name: Copy the private SSH key to /tmp
-      copy:
-        src: "{{ SSH_keys.private }}"
-        dest: "{{ SSH_keys.private_tmp }}"
-        force: true
-        mode: "0600"
-      delegate_to: localhost
-      become: false
+    - name: Check the permissions OpenSSH will see on the controller
+      stat:
+        path: "{{ SSH_keys.private }}"
+        get_checksum: false
+        get_mime: false
+      register: controller_key
+
+    - name: Require a private SSH identity before provisioning
+      assert:
+        that:
+          - controller_key.stat.isreg | default(false)
+          - controller_key.stat.mode[-2:] == '00'
+        fail_msg: >-
+          Protect {{ SSH_keys.private }} with chmod 600 before deploying.
+          On WSL, use the Linux home directory or enable filesystem metadata
+          as described in docs/deploy-from-windows.md.
   when: algo_provider != "local"
