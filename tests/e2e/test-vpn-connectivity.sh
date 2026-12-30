@@ -2,14 +2,7 @@
 set -euo pipefail
 IFS=$'\n\t'
 
-# =============================================================================
-# Algo VPN End-to-End Connectivity Tests
-#
-# Uses Linux network namespaces to simulate a VPN client connecting to the
-# server deployed on localhost. Tests both WireGuard and IPsec connectivity.
-#
-# Usage: sudo ./test-vpn-connectivity.sh [wireguard|ipsec|both]
-# =============================================================================
+# Test WireGuard in a network namespace and IPsec in a disposable container.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ALGO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -23,6 +16,11 @@ CLIENT_BRIDGE_IP="10.99.0.2"
 CONFIG_DIR="${ALGO_ROOT}/configs/localhost"
 TEST_USER="${TEST_USER:-alice}"
 VPN_TYPE="${1:-both}"
+WORK_DIR=""
+CAPTURE_PID=""
+ORIGINAL_RP_FILTER=""
+CREATED_VETH=false
+WG_INPUT_RULE=(-i "${VETH_SERVER}" -p udp --dport 51820 -m comment --comment "algo-e2e-$$" -j ACCEPT)
 
 # WireGuard network from config.cfg defaults
 WG_SERVER_IP="10.49.0.1"
@@ -43,66 +41,55 @@ log_warn()  { echo -e "${YELLOW}[WARN]${NC} $*"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $*"; }
 log_step()  { echo -e "\n${GREEN}==>${NC} $*"; }
 
-# =============================================================================
-# Cleanup Functions
-# =============================================================================
-
 # shellcheck disable=SC2317,SC2329  # Function is invoked indirectly via trap
 cleanup() {
     local exit_code=$?
     log_step "Cleaning up test environment..."
 
     # Tear down WireGuard in namespace (if running)
-    ip netns exec "${NAMESPACE}" wg-quick down /tmp/algo-test-wg.conf 2>/dev/null || true
-
-    # Tear down IPsec in namespace (if running)
-    ip netns exec "${NAMESPACE}" ipsec stroke down-nb "algovpn" 2>/dev/null || true
-    ip netns exec "${NAMESPACE}" ipsec stop 2>/dev/null || true
+    ip netns exec "${NAMESPACE}" wg-quick down "${WORK_DIR}/algo-test-wg.conf" 2>/dev/null || true
 
     # Remove firewall rules we added
-    iptables -t nat -D POSTROUTING -s "${CLIENT_BRIDGE_IP}/32" ! -d 10.99.0.0/24 -j MASQUERADE 2>/dev/null || true
-    iptables -D INPUT -i "${VETH_SERVER}" -p udp --dport 51820 -j ACCEPT 2>/dev/null || true
-    iptables -D INPUT -i "${VETH_SERVER}" -p udp --dport 500 -j ACCEPT 2>/dev/null || true
-    iptables -D INPUT -i "${VETH_SERVER}" -p udp --dport 4500 -j ACCEPT 2>/dev/null || true
+    iptables -D INPUT "${WG_INPUT_RULE[@]}" 2>/dev/null || true
+
+    if [[ -n "${ORIGINAL_RP_FILTER}" ]]; then
+        sysctl -qw "net.ipv4.conf.all.rp_filter=${ORIGINAL_RP_FILTER}"
+    fi
 
     # Delete namespace (also removes veth pair)
     ip netns del "${NAMESPACE}" 2>/dev/null || true
 
     # Clean up server-side veth if orphaned
-    ip link del "${VETH_SERVER}" 2>/dev/null || true
+    if [[ ${CREATED_VETH} == true ]]; then
+        ip link del "${VETH_SERVER}" 2>/dev/null || true
+    fi
 
-    # Clean up temp files
-    rm -f /tmp/algo-test-wg.conf /tmp/algo-ipsec-test-* /tmp/algo-tcpdump.log 2>/dev/null || true
-    rm -rf /tmp/algo-ipsec-test 2>/dev/null || true
-    pkill -f "tcpdump.*port 51820" 2>/dev/null || true
+    if [[ -n "${CAPTURE_PID}" ]]; then
+        kill "${CAPTURE_PID}" 2>/dev/null || true
+        wait "${CAPTURE_PID}" 2>/dev/null || true
+    fi
+    rm -rf -- "${WORK_DIR}"
 
     log_info "Cleanup complete"
     exit "${exit_code}"
 }
 
-trap cleanup EXIT INT TERM
-
-# =============================================================================
-# Namespace Setup
-# =============================================================================
-
 setup_namespace() {
     log_step "Setting up network namespace..."
 
-    # Clean up any existing namespace first
-    if ip netns list | grep -q "^${NAMESPACE}"; then
-        log_warn "Namespace ${NAMESPACE} already exists, cleaning up first..."
-        ip netns del "${NAMESPACE}" 2>/dev/null || true
-        ip link del "${VETH_SERVER}" 2>/dev/null || true
+    if ip link show "${VETH_SERVER}" >/dev/null 2>&1 || ip link show "${VETH_CLIENT}" >/dev/null 2>&1; then
+        log_error "A test veth interface already exists. Check its owner before retrying."
+        return 1
     fi
-
-    # Create namespace
     ip netns add "${NAMESPACE}"
+    WORK_DIR=$(mktemp -d)
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
 
-    # Create veth pair
     ip link add "${VETH_SERVER}" type veth peer name "${VETH_CLIENT}"
+    CREATED_VETH=true
 
-    # Move client end to namespace
     ip link set "${VETH_CLIENT}" netns "${NAMESPACE}"
 
     # Configure server side
@@ -117,17 +104,12 @@ setup_namespace() {
     # Set default route in namespace to go through the veth to server
     ip netns exec "${NAMESPACE}" ip route add default via "${SERVER_BRIDGE_IP}"
 
-    # Enable forwarding on the server for NAT
-    sysctl -w net.ipv4.ip_forward=1 > /dev/null
+    if [[ $(sysctl -n net.ipv4.ip_forward) != 1 ]]; then
+        log_error "The VPN server needs IPv4 forwarding enabled."
+        return 1
+    fi
 
-    # Add MASQUERADE for the client namespace traffic going to external networks
-    iptables -t nat -A POSTROUTING -s "${CLIENT_BRIDGE_IP}/32" ! -d 10.99.0.0/24 -j MASQUERADE
-
-    # Allow WireGuard and IPsec traffic on the veth interface
-    # Use -I to insert at beginning of chain (before any DROP rules)
-    iptables -I INPUT -i "${VETH_SERVER}" -p udp --dport 51820 -j ACCEPT
-    iptables -I INPUT -i "${VETH_SERVER}" -p udp --dport 500 -j ACCEPT
-    iptables -I INPUT -i "${VETH_SERVER}" -p udp --dport 4500 -j ACCEPT
+    iptables -I INPUT "${WG_INPUT_RULE[@]}"
 
     log_info "Namespace ${NAMESPACE} created with IP ${CLIENT_BRIDGE_IP}"
 
@@ -139,18 +121,7 @@ setup_namespace() {
         log_error "Fix: Check veth configuration and firewall rules"
         exit 1
     fi
-
-    # Verify client can reach WireGuard port on localhost (through NAT)
-    if ip netns exec "${NAMESPACE}" timeout 2 bash -c "echo >/dev/udp/127.0.0.1/51820" 2>/dev/null; then
-        log_info "Client can reach WireGuard port (UDP 51820)"
-    else
-        log_warn "Cannot verify WireGuard port reachability (may be expected)"
-    fi
 }
-
-# =============================================================================
-# Mobileconfig Validation
-# =============================================================================
 
 test_mobileconfig_validation() {
     log_step "Validating mobileconfig files..."
@@ -190,44 +161,11 @@ test_mobileconfig_validation() {
     fi
 }
 
-# =============================================================================
-# CA Name Constraints Test
-# =============================================================================
-
-test_ca_name_constraints() {
-    log_step "Testing CA name constraints..."
-
-    local cacert="${CONFIG_DIR}/ipsec/.pki/cacert.pem"
-    local server_cert
-    server_cert=$(find "${CONFIG_DIR}/ipsec/.pki/certs" -name "*.crt" ! -name "${TEST_USER}.crt" | head -1)
-
-    if [[ ! -f "${cacert}" ]]; then
-        log_warn "Skipping CA name constraints test (CA cert not found)"
-        return 0
-    fi
-
-    if [[ -z "${server_cert}" ]] || [[ ! -f "${server_cert}" ]]; then
-        log_warn "Skipping CA name constraints test (server cert not found)"
-        return 0
-    fi
-
-    # The CA should verify the server certificate
-    local verify_output
-    verify_output=$(openssl verify -verbose -CAfile "${cacert}" "${server_cert}" 2>&1) || true
-
-    if echo "${verify_output}" | grep -q "OK"; then
-        log_info "Server certificate verification passed"
-    else
-        log_warn "Server certificate verification: ${verify_output}"
-    fi
-
-    log_info "CA name constraints test completed"
-    return 0
+test_server_certificate() {
+    log_step "Verifying the localhost IPsec server certificate..."
+    local pki="${CONFIG_DIR}/ipsec/.pki"
+    openssl verify -verify_ip 127.0.0.1 -CAfile "${pki}/cacert.pem" "${pki}/certs/127.0.0.1.crt"
 }
-
-# =============================================================================
-# WireGuard Tests
-# =============================================================================
 
 test_wireguard() {
     log_step "Testing WireGuard connectivity..."
@@ -240,11 +178,9 @@ test_wireguard() {
         return 1
     fi
 
-    # Copy and modify config for namespace use
-    local ns_config="/tmp/algo-test-wg.conf"
+    local ns_config="${WORK_DIR}/algo-test-wg.conf"
     cp "${wg_config}" "${ns_config}"
 
-    # Modify config:
     # - Change Endpoint to use bridge IP (client namespace routes through veth)
     # - Set Table=off to prevent routing table changes conflicting with namespace
     # - Remove DNS line to avoid resolvconf dependency (we test DNS separately)
@@ -266,18 +202,8 @@ test_wireguard() {
     log_info "Modified WireGuard config for namespace testing"
     log_info "Endpoint changed to ${SERVER_BRIDGE_IP}"
 
-    # Debug: Show server WireGuard state before client connects
-    log_info "Server WireGuard peers:"
     local server_peers
     server_peers=$(wg show wg0 peers 2>/dev/null || echo "")
-    if [[ -z "${server_peers}" ]]; then
-        # Workaround: Deployment bug causes handlers not to fire with async roles
-        # Restart WireGuard to load the peer configuration
-        log_warn "No peers found - restarting WireGuard to load config (deployment handler bug workaround)"
-        systemctl restart wg-quick@wg0 || log_error "Failed to restart WireGuard"
-        sleep 2
-        server_peers=$(wg show wg0 peers 2>/dev/null || echo "")
-    fi
     if [[ -n "${server_peers}" ]]; then
         log_info "Found peers: ${server_peers}"
     else
@@ -289,19 +215,19 @@ test_wireguard() {
     ss -ulnp | grep 51820 || log_warn "WireGuard port not found in ss output"
 
     # Disable reverse path filtering on veth (can cause packet drops in some environments)
+    ORIGINAL_RP_FILTER=$(sysctl -n net.ipv4.conf.all.rp_filter)
     sysctl -w net.ipv4.conf.all.rp_filter=0 > /dev/null 2>&1 || true
     sysctl -w net.ipv4.conf."${VETH_SERVER}".rp_filter=0 > /dev/null 2>&1 || true
 
     # Start packet capture in background for failure diagnosis
-    local tcpdump_log="/tmp/algo-tcpdump.log"
+    local tcpdump_log="${WORK_DIR}/tcpdump.log"
     timeout 20 tcpdump -i any -n port 51820 -c 20 > "${tcpdump_log}" 2>&1 &
-    local tcpdump_pid=$!
+    CAPTURE_PID=$!
 
     # Start WireGuard in the namespace
     log_info "Starting WireGuard in namespace..."
     if ! ip netns exec "${NAMESPACE}" wg-quick up "${ns_config}" 2>&1; then
         log_error "Failed to start WireGuard in namespace"
-        kill "${tcpdump_pid}" 2>/dev/null || true
         return 1
     fi
 
@@ -338,10 +264,9 @@ test_wireguard() {
         ip netns exec "${NAMESPACE}" wg show 2>&1 || true
         log_error "Debug - server wg0 state:"
         wg show wg0 2>&1 || true
-        log_error "Debug - iptables INPUT chain (first 15 rules):"
+        log_error "Debug - first 20 lines of the INPUT chain:"
         iptables -L INPUT -n -v --line-numbers 2>&1 | head -20 || true
         log_error "Debug - packet capture (tcpdump):"
-        kill "${tcpdump_pid}" 2>/dev/null || true
         sleep 1
         cat "${tcpdump_log}" 2>/dev/null || echo "No capture available"
         log_error "Debug - host route to 10.99.0.0/24:"
@@ -351,10 +276,10 @@ test_wireguard() {
         return 1
     fi
 
-    # Stop packet capture
-    kill "${tcpdump_pid}" 2>/dev/null || true
+    kill "${CAPTURE_PID}" 2>/dev/null || true
+    wait "${CAPTURE_PID}" 2>/dev/null || true
+    CAPTURE_PID=""
 
-    # Show WireGuard status
     ip netns exec "${NAMESPACE}" wg show
 
     # Test connectivity to VPN server IP
@@ -366,7 +291,7 @@ test_wireguard() {
         return 1
     fi
 
-    # Test DNS through VPN (hard fail as per user decision)
+    # Test DNS through VPN
     log_info "Testing DNS resolution through VPN (${DNS_SERVICE_IP})..."
     if ip netns exec "${NAMESPACE}" host -W 5 google.com "${DNS_SERVICE_IP}" 2>&1; then
         log_info "DNS resolution through VPN successful"
@@ -384,178 +309,18 @@ test_wireguard() {
     return 0
 }
 
-# =============================================================================
-# IPsec Tests
-# =============================================================================
-
 test_ipsec() {
-    log_step "Testing IPsec/StrongSwan connectivity..."
-
-    local cacert="${CONFIG_DIR}/ipsec/.pki/cacert.pem"
-    local user_cert="${CONFIG_DIR}/ipsec/.pki/certs/${TEST_USER}.crt"
-    local user_key="${CONFIG_DIR}/ipsec/.pki/private/${TEST_USER}.key"
-
-    # Verify required files exist
-    for f in "${cacert}" "${user_cert}" "${user_key}"; do
-        if [[ ! -f "${f}" ]]; then
-            log_error "IPsec file not found: ${f}"
-            log_error "Fix: Ensure Algo deployed with ipsec_enabled: true"
-            return 1
-        fi
-    done
-
-    log_info "All IPsec certificates found"
-
-    # Create temporary directory for namespace StrongSwan config
-    local ns_ipsec_dir="/tmp/algo-ipsec-test"
-    rm -rf "${ns_ipsec_dir}"
-    mkdir -p "${ns_ipsec_dir}"/{ipsec.d/certs,ipsec.d/private,ipsec.d/cacerts}
-
-    # Copy certificates
-    cp "${cacert}" "${ns_ipsec_dir}/ipsec.d/cacerts/"
-    cp "${user_cert}" "${ns_ipsec_dir}/ipsec.d/certs/"
-    cp "${user_key}" "${ns_ipsec_dir}/ipsec.d/private/"
-    chmod 600 "${ns_ipsec_dir}/ipsec.d/private/${TEST_USER}.key"
-
-    # Create swanctl.conf for the client
-    cat > "${ns_ipsec_dir}/swanctl.conf" << EOF
-connections {
-    algovpn {
-        version = 2
-        proposals = aes256gcm16-prfsha512-ecp384
-        rekey_time = 0
-        dpd_delay = 35s
-        remote_addrs = ${SERVER_BRIDGE_IP}
-        vips = 0.0.0.0
-
-        local {
-            auth = pubkey
-            certs = ${TEST_USER}.crt
-        }
-        remote {
-            auth = pubkey
-            id = ${SERVER_BRIDGE_IP}
-        }
-        children {
-            algovpn {
-                esp_proposals = aes256gcm16-ecp384
-                remote_ts = ${DNS_SERVICE_IP}/32
-                rekey_time = 0
-                dpd_action = clear
-            }
-        }
-    }
+    log_step "Connecting an Ubuntu strongSwan client to the Algo server..."
+    local client_image ipsec_dir="${CONFIG_DIR}/ipsec"
+    client_image=$(docker build --network=host --quiet "${SCRIPT_DIR}/ipsec-client") || return 1
+    docker run --rm --cap-add=NET_ADMIN \
+        --mount "type=bind,src=${ipsec_dir}/manual/${TEST_USER}.conf,dst=/client.conf,readonly" \
+        --mount "type=bind,src=${ipsec_dir}/manual/${TEST_USER}.secrets,dst=/etc/ipsec.secrets,readonly" \
+        --mount "type=bind,src=${ipsec_dir}/manual/cacert.pem,dst=/etc/ipsec.d/cacerts/algo.pem,readonly" \
+        --mount "type=bind,src=${ipsec_dir}/.pki/certs/${TEST_USER}.crt,dst=/etc/ipsec.d/certs/${TEST_USER}.crt,readonly" \
+        --mount "type=bind,src=${ipsec_dir}/.pki/private/${TEST_USER}.key,dst=/etc/ipsec.d/private/${TEST_USER}.key,readonly" \
+        "${client_image}" "${DNS_SERVICE_IP}"
 }
-
-secrets {
-    ecdsa-${TEST_USER} {
-        file = ${TEST_USER}.key
-    }
-}
-EOF
-
-    log_info "StrongSwan configuration created"
-
-    # Start a minimal charon in the namespace
-    log_info "Starting StrongSwan in namespace..."
-
-    # Create a minimal strongswan.conf
-    cat > "${ns_ipsec_dir}/strongswan.conf" << EOF
-charon {
-    load_modular = yes
-    plugins {
-        include /etc/strongswan.d/charon/*.conf
-    }
-    filelog {
-        /tmp/algo-ipsec-test/charon.log {
-            default = 2
-            ike = 2
-            net = 1
-        }
-    }
-}
-
-swanctl {
-    load = pem pkcs1 x509 revocation constraints pubkey openssl kernel-netlink socket-default updown vici
-}
-EOF
-
-    # Try to initiate IPsec connection using swanctl
-    # First, we need charon running in the namespace
-    log_info "Initiating IPsec connection..."
-
-    # Use the host's charon but connect to server via bridge
-    # This is simpler than running charon in a namespace
-    # Instead, test that the certificates are valid and connection can be established
-
-    # Test certificate chain validity
-    log_info "Verifying certificate chain..."
-    if openssl verify -CAfile "${cacert}" "${user_cert}" 2>&1 | grep -q "OK"; then
-        log_info "Client certificate verification passed"
-    else
-        log_error "Client certificate verification failed"
-        openssl verify -CAfile "${cacert}" "${user_cert}" 2>&1
-        return 1
-    fi
-
-    # Check if IPsec service is running on host
-    if ! ipsec status >/dev/null 2>&1; then
-        log_error "IPsec service not running on host"
-        return 1
-    fi
-    log_info "IPsec service is running on host"
-
-    # Show current IPsec status
-    log_info "Current IPsec status:"
-    ipsec statusall | head -20 || true
-
-    # For a true E2E test, we would connect from the namespace
-    # But IPsec in namespaces requires running charon which is complex
-    # Instead, verify the server is accepting connections by checking logs
-
-    # Test connectivity to IPsec ports
-    log_info "Testing IPsec port reachability..."
-    if ip netns exec "${NAMESPACE}" timeout 2 bash -c \
-        "echo >/dev/udp/${SERVER_BRIDGE_IP}/500" 2>/dev/null; then
-        log_info "IKE port (UDP 500) reachable"
-    else
-        log_warn "IKE port (UDP 500) not reachable through namespace"
-    fi
-
-    if ip netns exec "${NAMESPACE}" timeout 2 bash -c \
-        "echo >/dev/udp/${SERVER_BRIDGE_IP}/4500" 2>/dev/null; then
-        log_info "NAT-T port (UDP 4500) reachable"
-    else
-        log_warn "NAT-T port (UDP 4500) not reachable through namespace"
-    fi
-
-    # Verify strongswan is configured correctly on server
-    log_info "Checking StrongSwan server configuration..."
-    if ipsec statusall | grep -q "Listening"; then
-        log_info "StrongSwan is listening for connections"
-    fi
-
-    # Test DNS service is accessible (for when IPsec tunnel would be up)
-    log_info "Testing DNS service accessibility..."
-    if host -W 5 google.com "${DNS_SERVICE_IP}" 2>&1 | grep -q "has address"; then
-        log_info "DNS service at ${DNS_SERVICE_IP} is responding"
-    else
-        log_error "DNS service at ${DNS_SERVICE_IP} is not responding"
-        log_error "Fix: Check dnscrypt-proxy service status"
-        return 1
-    fi
-
-    # Cleanup
-    rm -rf "${ns_ipsec_dir}"
-
-    log_info "IPsec E2E tests PASSED"
-    log_info "Note: Full tunnel test requires running charon in namespace (complex)"
-    return 0
-}
-
-# =============================================================================
-# Debug Information Collection
-# =============================================================================
 
 collect_debug_info() {
     log_step "Collecting debug information..."
@@ -597,26 +362,31 @@ collect_debug_info() {
     journalctl -n 50 --no-pager 2>/dev/null || true
 }
 
-# =============================================================================
-# Main
-# =============================================================================
-
 main() {
     log_step "Algo VPN End-to-End Connectivity Tests"
     log_info "VPN type: ${VPN_TYPE}"
     log_info "Config directory: ${CONFIG_DIR}"
     log_info "Test user: ${TEST_USER}"
 
-    # Check root
     if [[ ${EUID} -ne 0 ]]; then
         log_error "This script must be run as root (for namespace operations)"
         log_error "Fix: sudo $0 ${VPN_TYPE}"
         exit 1
     fi
 
-    # Check required commands
+    case "${VPN_TYPE}" in
+        wireguard|ipsec|both) ;;
+        *)
+            log_error "Usage: $0 [wireguard|ipsec|both]"
+            return 1
+            ;;
+    esac
+
     local missing_cmds=()
-    for cmd in ip wg wg-quick ipsec xmllint openssl host; do
+    local commands=(ip xmllint openssl)
+    [[ ${VPN_TYPE} == ipsec ]] || commands+=(wg wg-quick tcpdump host)
+    [[ ${VPN_TYPE} == wireguard ]] || commands+=(ipsec docker)
+    for cmd in "${commands[@]}"; do
         if ! command -v "${cmd}" &> /dev/null; then
             missing_cmds+=("${cmd}")
         fi
@@ -624,11 +394,10 @@ main() {
 
     if [[ ${#missing_cmds[@]} -gt 0 ]]; then
         log_error "Required command(s) not found: ${missing_cmds[*]}"
-        log_error "Fix: apt-get install iproute2 wireguard-tools strongswan libxml2-utils openssl dnsutils"
+        log_error "See the package requirements in tests/e2e/README.md."
         exit 1
     fi
 
-    # Check config directory exists
     if [[ ! -d "${CONFIG_DIR}" ]]; then
         log_error "Config directory not found: ${CONFIG_DIR}"
         log_error "Fix: Deploy Algo first: ansible-playbook main.yml -e provider=local"
@@ -638,35 +407,22 @@ main() {
     local exit_code=0
 
     # Run validation tests first (no namespace needed)
-    test_mobileconfig_validation || ((exit_code++))
-    test_ca_name_constraints || ((exit_code++))
+    test_mobileconfig_validation || exit_code=$((exit_code + 1))
+    if [[ ${VPN_TYPE} != wireguard ]]; then
+        test_server_certificate || exit_code=$((exit_code + 1))
+    fi
 
-    # Setup namespace for connectivity tests
-    setup_namespace
+    if [[ ${VPN_TYPE} != ipsec ]]; then
+        setup_namespace
+        test_wireguard || exit_code=$((exit_code + 1))
+    fi
+    if [[ ${VPN_TYPE} != wireguard ]]; then
+        test_ipsec || exit_code=$((exit_code + 1))
+    fi
 
-    # Run protocol-specific tests
-    case "${VPN_TYPE}" in
-        wireguard)
-            test_wireguard || ((exit_code++))
-            ;;
-        ipsec)
-            test_ipsec || ((exit_code++))
-            ;;
-        both)
-            test_wireguard || ((exit_code++))
-            test_ipsec || ((exit_code++))
-            ;;
-        *)
-            log_error "Unknown VPN type: ${VPN_TYPE}"
-            log_error "Usage: $0 [wireguard|ipsec|both]"
-            exit 1
-            ;;
-    esac
-
-    # Summary
     log_step "Test Summary"
     if [[ ${exit_code} -eq 0 ]]; then
-        log_info "All E2E tests PASSED"
+        log_info "All VPN tests passed"
     else
         log_error "${exit_code} test(s) FAILED"
         collect_debug_info
