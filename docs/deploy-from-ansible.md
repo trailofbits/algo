@@ -1,6 +1,6 @@
 # Deployment from Ansible
 
-Before you begin, make sure you have installed all the dependencies necessary for your operating system as described in the [README](../README.md).
+Before you begin, make sure you have installed all the dependencies necessary for your operating system as described in the [README](https://github.com/trailofbits/algo/blob/main/README.md).
 
 You can deploy Algo non-interactively by running the Ansible playbooks directly with `ansible-playbook`.
 
