@@ -10,11 +10,3 @@ def load_test_variables():
     fixture_path = Path(__file__).parent / "test_variables.yml"
     with open(fixture_path) as f:
         return yaml.safe_load(f)
-
-
-def get_test_config(overrides=None):
-    """Get test configuration with optional overrides"""
-    config = load_test_variables()
-    if overrides:
-        config.update(overrides)
-    return config
