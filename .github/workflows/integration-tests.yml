@@ -18,6 +18,7 @@ name: Integration Tests
       - 'roles/**'
       - 'playbooks/**'
       - 'library/**'
+      - 'filter_plugins/**'
       - 'tests/e2e/**'
       - '.github/actions/setup-uv/**'
       - '.github/workflows/integration-tests.yml'
@@ -77,6 +78,8 @@ jobs:
               endpoint: 127.0.0.1
           wireguard_enabled: ${{ matrix.vpn_type == 'wireguard' || matrix.vpn_type == 'both' }}
           ipsec_enabled: ${{ matrix.vpn_type == 'ipsec' || matrix.vpn_type == 'both' }}
+          performance_preinstall_packages: true
+          performance_parallel_packages: ${{ matrix.vpn_type != 'ipsec' }}
           dns_adblocking: true
           ssh_tunneling: false
           store_pki: true
@@ -113,11 +116,13 @@ jobs:
             -i "localhost," \
             -c local \
             -e @integration-test.cfg \
-            -e "provider=local" \
-            -vv
+            -e "provider=local"
 
       - name: Verify services are running
         run: |
+          # This local deployment has no cloud-init to preinstall required tools.
+          test "$(dpkg-query -W -f='${db:Status-Status}' cgroup-tools)" = installed
+
           # Check WireGuard
           if [[ "${{ matrix.vpn_type }}" == "wireguard" || "${{ matrix.vpn_type }}" == "both" ]]; then
             echo "Checking WireGuard..."
@@ -207,22 +212,14 @@ jobs:
           echo "=== E2E Test Debug Information ==="
           echo "=== Network Namespaces ==="
           ip netns list || true
-          echo "=== WireGuard Config (alice) ==="
-          cat configs/localhost/wireguard/alice.conf 2>/dev/null || echo "Not found"
+          echo "=== WireGuard peers ==="
+          sudo wg show wg0 peers || true
           echo "=== IPsec Certificates ==="
           ls -la configs/localhost/ipsec/.pki/certs/ 2>/dev/null || echo "Not found"
           echo "=== iptables NAT ==="
           sudo iptables -t nat -L -n -v || true
 
-      - name: Upload configs as artifacts
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: vpn-configs-${{ matrix.vpn_type }}-${{ github.run_id }}
-          path: configs/
-          retention-days: 7
-
-      - name: Upload logs on failure
+      - name: Show service logs on failure
         if: failure()
         run: |
           echo "=== Network Interfaces ==="

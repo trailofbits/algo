@@ -9,7 +9,6 @@
   file:
     dest: "{{ wireguard_pki_path }}/{{ item }}"
     state: directory
-    recurse: true
     mode: "0700"
   loop:
     - preshared
