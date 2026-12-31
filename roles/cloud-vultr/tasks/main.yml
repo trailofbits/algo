@@ -50,7 +50,7 @@
         hostname: "{{ algo_server_name }}"
         os: "{{ cloud_providers.vultr.os }}"
         plan: "{{ cloud_providers.vultr.size }}"
-        region: "{{ algo_vultr_region }}"
+        region: "{{ algo_region }}"
         firewall_group: "{{ algo_server_name }}"
         state: started
         tags:

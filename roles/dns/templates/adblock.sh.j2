@@ -22,9 +22,15 @@ for url in "${BLOCKLIST_URLS[@]}"; do
     exit 1
   fi
   awk '
-    !/localhost|#/ {
-      sub(/^(0\.0\.0\.0|127\.0\.0\.1|255\.255\.255\.255)[[:space:]]+/, "")
-      if (NF) print $1
+    {
+      sub(/#.*/, "")
+      sub(/\r$/, "")
+      if ($1 ~ /^(0\.0\.0\.0|127\.0\.0\.1|255\.255\.255\.255|::|::1)$/) {
+        for (i = 2; i <= NF; i++)
+          if ($i !~ /^(localhost|localhost\.localdomain|ip6-localhost|ip6-loopback)$/) print $i
+      } else if (NF == 1 && $1 != "localhost") {
+        print $1
+      }
     }
   ' "$WORK_DIR/download" >>"$WORK_DIR/hosts"
 done

@@ -22,6 +22,8 @@ def test_controller_credentials_stay_out_of_output(tmp_path: Path):
         for task in prompts:
             if "uri" in task:
                 break
+            if "import_tasks" in task:
+                task["import_tasks"] = str(role / task["import_tasks"])
             tasks.append(task)
         for phase in ("main", "destroy"):
             operations = yaml.safe_load((role / f"{phase}.yml").read_text())
