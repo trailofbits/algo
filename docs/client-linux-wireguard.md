@@ -49,6 +49,26 @@ sudo systemctl enable wg-quick@wg0
 
 If your Linux distribution does not use `systemd` you can bring up WireGuard with `sudo wg-quick up wg0`.
 
+## Configure WireGuard Using the Integrated Ubuntu GUI
+
+On Ubuntu Desktop you can also import the config through the built-in GNOME network settings instead of the command line:
+
+1. Make sure NetworkManager and its GNOME front-end are installed (they are by default on Ubuntu Desktop):
+   ```shell
+   sudo apt install network-manager network-manager-gnome
+   ```
+2. Copy the Algo-generated `<username>.conf` to your client (for example `~/Downloads/`).
+3. Open **Settings** > **Network**.
+4. In the **VPN** section, click the **+** button and choose **Import from file...**.
+5. Select `<username>.conf`. NetworkManager will create a WireGuard connection from it.
+6. Toggle the new connection on.
+7. Verify the connection:
+   ```shell
+   curl ipv4.icanhazip.com
+   ```
+
+Note: each client must use a different config file, and the imported connection already includes the DNS servers from the config.
+
 ## Using a DNS Search Domain
 
 As of the `v1.0.20200510` release of `wireguard-tools` WireGuard supports setting a DNS search domain. In your `wg0.conf` file a non-numeric entry on the `DNS` line will be used as a search domain. For example, this:
