@@ -95,6 +95,7 @@ def test_region_survives_host_transition(
         cwd=tmp_path,
         env={
             **os.environ,
+            "ANSIBLE_FILTER_PLUGINS": str(ROOT / "filter_plugins"),
             "ANSIBLE_LOCAL_TEMP": str(tmp_path / "controller"),
             "ANSIBLE_REMOTE_TEMP": str(tmp_path / "remote"),
         },
