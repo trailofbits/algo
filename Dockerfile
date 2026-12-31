@@ -26,13 +26,13 @@ ENV UV_NO_DEV=true
 
 # Copy dependency files and install in single layer for better optimization
 COPY .python-version pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev
+RUN uv sync --locked --no-dev --no-cache
 
 # Copy application code
 COPY . .
 
 # Install Ansible Galaxy collections for cloud provider modules
-RUN uv run --locked --no-dev ansible-galaxy collection install -r requirements.yml
+RUN uv run --locked --no-dev --no-cache ansible-galaxy collection install -r requirements.yml
 
 # Set executable permissions and prepare runtime
 # Note: /algo must remain root-owned for --cap-drop=all compatibility
