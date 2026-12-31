@@ -85,7 +85,10 @@ install_uv_ubuntu_alternatives() {
   echo ""
 
   while true; do
-    read -r -p "Choose installation method (1/2/3): " choice
+    if ! read -r -p "Choose installation method (1/2/3): " choice; then
+      echo "Install uv before starting Algo without interactive input." >&2
+      exit 1
+    fi
     case $choice in
     1)
       echo "Installing uv via pipx..."
